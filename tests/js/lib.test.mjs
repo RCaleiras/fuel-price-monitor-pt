@@ -181,4 +181,5 @@ test("axisLabelIndexes keeps the last day and drops a regular label that would t
   assert.deepEqual(axisLabelIndexes(84, 12), [0, 12, 24, 36, 48, 60, 72, 83]);
   assert.deepEqual(axisLabelIndexes(7, 1), [0, 1, 2, 3, 4, 5, 6]);
   assert.deepEqual(axisLabelIndexes(1, 1), [0]);
+  assert.deepEqual(axisLabelIndexes(0, 1), []);
 });

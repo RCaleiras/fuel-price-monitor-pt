@@ -95,7 +95,7 @@ Plain diesel, data up to 2026-12-29 (queries in `sql/analysis/readme_insights.sq
    dataset (`fuel-monitor-pt.fuel_monitor`): replace them with yours.
 2. `pip install -r requirements.txt`
 3. `python -m src.load_history` (one-off), then `python -m src.collect` (daily).
-4. `python -m src.build_models` (daily, after the collector; it reads `GCP_PROJECT` from the environment, not from `.env`) rebuilds the staging table in `sql/staging/`, then creates
+4. `python -m src.build_models` (daily, after the collector) rebuilds the staging table in `sql/staging/`, then creates
    and updates the dimensions, the fact and the report view in `sql/models/`.
 5. `python -m src.export_dashboard --out site/data` writes the dashboard data (up to 90 days per station); `python -m http.server -d site` serves it.
 6. Tests: `python -m pytest --cov=src -q` for the Python code; `node --test "tests/js/*.test.mjs"` for the dashboard

@@ -8,6 +8,7 @@ Staging goes first: the staging table is rebuilt in full, and the models read it
 import logging
 from pathlib import Path
 
+from dotenv import load_dotenv
 from google.cloud import bigquery
 
 from src.collect import build_client
@@ -40,6 +41,7 @@ def run_model(client: bigquery.Client, path: Path) -> None:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    load_dotenv()
     client = build_client()
     for path in sql_files():
         run_model(client, path)

@@ -164,6 +164,7 @@ export function formatEuro(milli) {
 
 /** Which days get a date label: one every `every` days plus the last; a regular label too close to the last is dropped. */
 export function axisLabelIndexes(count, every) {
+  if (count === 0) return [];
   const last = count - 1;
   const regular = Array.from({ length: count }, (_, i) => i).filter((i) => i % every === 0 && last - i >= every * 0.75);
   return [...regular, last];
