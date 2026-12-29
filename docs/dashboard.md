@@ -97,7 +97,8 @@ formatting), `site/model.js` (derived data, state, URL), `site/story.js` (genera
 6. Settings > Environments > github-pages > Deployment branches: allow `main` only.
 7. Settings > Actions > General > Fork pull request workflows: require approval for all outside collaborators.
 8. Recommended: a budget alert of €1 on the GCP project (Billing > Budgets & alerts), and check that no IAM binding
-   grants `allUsers` / `allAuthenticatedUsers` (the project id is visible in the public SQL; it is not a secret).
+   grants `allUsers` / `allAuthenticatedUsers` (the SQL takes the project id from `GCP_PROJECT`, but it
+   is still in the public Git history; it is not a secret).
 
 Note: GitHub disables scheduled workflows in a public repo after 60 days without activity. It happened on 2026-12-12 and
 stopped the collection. `check-freshness` now fails from day 50, so there is time to push a change; if the schedules are
@@ -105,7 +106,7 @@ disabled anyway, re-enable both workflows under Actions.
 
 ## Run locally
 ```
-python -m src.export_dashboard --out site/data     # needs GCP_PROJECT in .env and ADC login
+python -m src.export_dashboard --out site/data     # needs GCP_PROJECT and BQ_DATASET in .env, and ADC login
 python -m http.server 8765 -d site                 # open http://localhost:8765
 node --test "tests/js/*.test.mjs"
 ```

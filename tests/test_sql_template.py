@@ -34,8 +34,27 @@ def test_read_sql_fails_when_a_name_is_not_configured(monkeypatch, tmp_path, var
         sql_template.read_sql(sql_file(tmp_path, "SELECT 1"))
 
 
-@pytest.mark.parametrize(("variable", "value"), [("GCP_PROJECT", "p`; DROP"), ("BQ_DATASET", "a.b"), ("BQ_DATASET", "")])
-def test_read_sql_refuses_a_name_that_could_change_the_query(monkeypatch, tmp_path, variable, value):
+@pytest.mark.parametrize("project", ["fuel-monitor-pt", "abc123", "example.com:my-project"])
+def test_read_sql_accepts_every_valid_form_of_project_id(monkeypatch, tmp_path, project):
+    monkeypatch.setenv("GCP_PROJECT", project)
+
+    assert sql_template.read_sql(sql_file(tmp_path, "${dataset}")) == f"{project}.test_dataset"
+
+
+@pytest.mark.parametrize(
+    ("variable", "value"),
+    [
+        ("GCP_PROJECT", "my-project`; DROP"),
+        ("GCP_PROJECT", "My-Project"),
+        ("GCP_PROJECT", "1-project"),
+        ("GCP_PROJECT", "my-project-"),
+        ("GCP_PROJECT", "short"),
+        ("GCP_PROJECT", "a" * 31),
+        ("BQ_DATASET", "a.b"),
+        ("BQ_DATASET", ""),
+    ],
+)
+def test_read_sql_refuses_an_invalid_name_before_it_reaches_bigquery(monkeypatch, tmp_path, variable, value):
     monkeypatch.setenv(variable, value)
 
     with pytest.raises(ValueError, match=variable):

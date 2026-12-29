@@ -1,7 +1,8 @@
 """Dashboard export: run the fixed queries in sql/dashboard/ and write one validated JSON file for the public site.
 
 Called by .github/workflows/collect.yml as `python -m src.export_dashboard --out site/data`, after Build models.
-Locally: `python -m src.export_dashboard --out site/data`, then `python -m http.server -d site`.
+Locally: `python -m src.export_dashboard --out site/data`, then `python -m http.server -d site`
+(needs GCP_PROJECT and BQ_DATASET, like the other scripts).
 
 The browser never talks to BigQuery: it only reads this file. The queries read the report view only, with one parameter
 (the window in days), a bytes cap and a timeout. Prices are published prices only (observed_that_day, not suspect).

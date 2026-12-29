@@ -19,7 +19,12 @@ from string import Template
 from dotenv import load_dotenv
 
 # The names go inside backticks in the SQL, so anything that could close them or add a level is refused.
-VALID_NAMES = {"GCP_PROJECT": r"[A-Za-z0-9.:-]+", "BQ_DATASET": r"[A-Za-z0-9_]+"}
+# Project ids: 6 to 30 lowercase letters, digits or hyphens, starting with a letter and not ending with a hyphen; old
+# ones can carry a domain in front ("example.com:my-project").
+VALID_NAMES = {
+    "GCP_PROJECT": r"([a-z0-9.-]+:)?[a-z][a-z0-9-]{4,28}[a-z0-9]",
+    "BQ_DATASET": r"[A-Za-z0-9_]+",
+}
 
 
 def configured_name(variable: str) -> str:
