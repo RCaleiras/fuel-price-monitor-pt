@@ -33,7 +33,7 @@ Data source: Direcao-Geral de Energia e Geologia (DGEG).
 
 ## Architecture
 ```mermaid
-flowchart LR
+flowchart TB
     api["DGEG price API"] -->|"Python, daily"| raw[("raw_station_prices<br/>append only")]
     subgraph BigQuery
         raw --> stg["stg_station_prices<br/>daily series, flags"]
