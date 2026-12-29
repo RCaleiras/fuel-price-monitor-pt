@@ -10,6 +10,12 @@ on:
 permissions:
   contents: read
 
+# One run at a time: two runs building the models together could give two stations the same key, or publish a mix of
+# both. A second run waits for the first one instead of cancelling it.
+concurrency:
+  group: collect-fuel-prices
+  cancel-in-progress: false
+
 jobs:
   collect:
     runs-on: ubuntu-24.04
@@ -22,6 +28,7 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - name: Run collector
+        timeout-minutes: 25  # leaves time in the job to build, test and export what was collected
         env:
           GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
           GCP_PROJECT: ${{ vars.GCP_PROJECT }}
