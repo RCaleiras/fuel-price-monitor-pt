@@ -1,4 +1,4 @@
-# Public dashboard (updated 2026-10-11)
+# Public dashboard (updated 2026-12-29)
 
 A static site on GitHub Pages that reads one JSON file produced every day by the pipeline. The browser never talks
 to BigQuery. Cost: €0 (see "Cost").
@@ -9,7 +9,7 @@ collect-fuel-prices (GitHub Actions, daily 06:01 UTC + manual)
   job collect: Run collector -> Build models -> Run SQL tests -> Export dashboard -> Upload site (Pages artifact)
   job deploy:  deploy-pages (only when the repo variable DASHBOARD_DEPLOY = true)
 ```
-- `src/export_dashboard.py` runs the five queries in `sql/dashboard/` (they read `rpt_station_price_daily` only),
+- `src/export_dashboard.py` runs the six queries in `sql/dashboard/` (they read `rpt_station_price_daily`, and `rpt_fleet_saving_yearly` for the calculator),
   validates the result and writes `site/data/dashboard.json`. If a check fails it writes nothing, the job turns red,
   and the site keeps the previous deploy.
 - The JSON is built in CI and deployed with the site; it is never committed (`site/data/` is git-ignored).
@@ -25,6 +25,7 @@ collect-fuel-prices (GitHub Actions, daily 06:01 UTC + manual)
 | `stations` | `fields` + `rows`: DGEG code, name, type, brand, district, municipality, locality, address, lat, lon |
 | `prices` | `rows` of `[station position, fuel id, [price per date], last DGEG update (UTC)]`. Prices are milli-euro integers (2.207 EUR -> 2207); `null` = not published that day |
 | `activity` | per fuel and day: published, carried (excluded), changed and suspect counts |
+| `saving` | fleet calculator: saving per litre for the country and per district, each with its own days used and period, and the starting assumptions (the central scenario) |
 
 ## KPI definitions
 All prices: published that day (`observed_that_day = TRUE`) and not suspect (`is_suspect_price = FALSE`; for fleet fuels that
@@ -40,6 +41,7 @@ prices of stations DGEG stopped publishing are excluded and counted separately. 
 | Comparison | median, P10, P90, min, max, n per district / municipality / locality, per brand (≥ 10 stations) or per station type on the day | comparison chart |
 | vs median | station price − median of the current filters, same day | station table |
 | Movers | per station: price on the day − price 7 days before, only stations published on both days | movers tables |
+| Fleet saving | km / 100 × consumption × share of refuels × saving per litre × vehicles. The saving per litre is the one of the district filter, or of the country; plain diesel only, whatever fuel is selected. Method and limits: `docs/savings.md` | fleet calculator |
 | Price changes (country) | `is_price_change` among published prices, that day | stats (no area, brand or type filter only) |
 
 "The day" is the latest collected day unless the reader inspects an earlier day on the trend chart (see below).
@@ -61,14 +63,18 @@ the graphite price board, then linked panels.
 | Click a day on the trend chart (or Enter) | historical view: board, summary, comparison, map, table and movers show that day; a banner and a chip say so; "Back to latest" or Esc returns |
 | Comparison row | region rows drill down (district → municipality); brand and type rows filter the whole page (the brand/type chart itself ignores its own filter so the selection stays in context) |
 | Map dot, table row, mover row | opens the station drawer: every fuel it published that day, its history, its gap to the district median |
+| Fleet calculator | the result follows the typing; the link keeps the values once a field is left. An invalid value shows a message and no result |
 | Table row hover/focus | rings the station on the map |
 | `/` and Esc | focus search; close drawer/sheet or return to the latest day |
 
 The URL keeps the whole selection (`fuel`, `district`, `municipality`, `brand`, `type`, `days`, `day`, `group`, `sort`,
-`dir`, `station`, `q`), validated against the data on load; the first dashboard's Portuguese parameters
+`dir`, `station`, `q`, and `vehicles`, `km`, `consumption`, `share` when changed from the starting values), validated against the data on load; the first dashboard's Portuguese parameters
 (`combustivel`, `distrito`, `concelho`, `periodo=7`) still open the same view. Files: `site/lib.js` (calculations and
-formatting), `site/model.js` (derived data, state, URL), `site/story.js` (generated sentences), `site/charts.js`,
+formatting), `site/model.js` (derived data, state, URL), `site/saving.js` (fleet calculator), `site/story.js` (generated sentences), `site/charts.js`,
 `site/ui.js`, `site/views.js`, `site/app.js`, `site/styles.css`. Fonts are the device's own (no downloads).
+
+Days with no collection are shaded on the trend chart. When the day 7 days earlier was not collected, the page says so
+instead of showing "0 changes". `site/share.png` (1200 × 630) is the picture social networks show with the link.
 
 ## Verification (2026-10-11)
 - `python -m pytest --cov=src -q`: 69 passed; `src/export_dashboard.py` 95% covered.
@@ -116,7 +122,7 @@ node --test "tests/js/*.test.mjs"
 |---|---|
 | GitHub Pages | free on public repos (indicative limits: 1 GB site, 100 GB/month traffic; the JSON is ~1.7 MB, ~270 KB compressed, at 11 days) |
 | GitHub Actions | free minutes on public repos |
-| BigQuery | 5 queries/day × ~50 MB billed (the minimum for the 5 tables behind the view) ≈ 7.5 GB/month, against 1 TiB/month free. Each query is capped at 1 GB billed and 2 minutes |
+| BigQuery | 6 queries/day × ~50 MB billed (the minimum for the tables behind each view) ≈ 9 GB/month, against 1 TiB/month free. Each query is capped at 1 GB billed and 2 minutes |
 Visitors never reach GCP: they only download static files from GitHub.
 
 ## Security

@@ -9,12 +9,16 @@ import {
   activeFilters, bindFilters, bindSearch, freshness, h, renderChips, renderHistoryBanner, renderStationDetail, renderStationTable,
   scopeText, selectFuel, showLoadError, syncFilters, toggleCompare,
 } from "./ui.js";
-import { bindTabs, keepFocus, onWidthChange, renderCompareView, renderMapView, renderMoversView, renderStats, renderTrendView } from "./views.js";
+import {
+  bindSaving, bindTabs, keepFocus, onWidthChange, renderCompareView, renderMapView, renderMoversView, renderSaving, renderStats, renderTrendView,
+  syncSaving,
+} from "./views.js";
 
 const DATA_URL = "data/dashboard.json";
 const SUPPORTED_SCHEMA = 1;
 const PAGE_SIZE = 14;
 const SHEET_BREAKPOINT_PX = 900;
+const SIDE_BY_SIDE_PX = 1180; // same breakpoint as styles.css: above it, the chart and the map share a row with a taller panel
 const KPI_HELP = "Median of the prices stations published that day: half are cheaper, half dearer. The change compares with the median "
   + "7 days earlier, same filters; it is hidden when either day has no prices or the station counts differ by more than 20%. "
   + "Stations that did not publish that day are left out, never filled in with an old price.";
@@ -90,6 +94,17 @@ function renderBoard(state) {
     ` ${formatDate(data.dates[data.dayIndex(state)])}`);
 }
 
+// ---------- fleet calculator ----------
+const savingNodes = () => ({ form: $("fleet"), note: $("saving-note"), result: $("saving-result"), foot: $("saving-foot") });
+
+function renderSavingPanel(state) {
+  $("saving").hidden = !data.saving;
+  if (!data.saving) return;
+  const parsed = syncSaving($("fleet"), data, state);
+  $("fleet-reset").hidden = state.fleet === null && parsed.fleet !== null; // an invalid draft can be undone too
+  renderSaving(savingNodes(), data, state, parsed);
+}
+
 // ---------- station drawer ----------
 function openDrawer(trigger) {
   drawerTriggerKey = (trigger ?? document.activeElement)?.dataset?.fk ?? null;
@@ -113,6 +128,7 @@ function renderDrawer(state) {
 // ---------- render ----------
 function render() {
   const state = store.get();
+  const sideBySide = window.innerWidth > SIDE_BY_SIDE_PX;
   history.replaceState(null, "", `${location.pathname}?${paramsFromState(state, data)}`);
   document.body.dataset.fuel = data.fuelById.get(state.fuel).family;
   syncFilters(document, data, state);
@@ -125,15 +141,16 @@ function render() {
   renderHistoryBanner($("history"), data, state, store);
   renderSummary(state);
   renderBoard(state);
+  renderSavingPanel(state);
   $("mode-single").setAttribute("aria-pressed", String(!state.compare.length));
   $("mode-compare").setAttribute("aria-pressed", String(state.compare.length > 0));
-  renderTrendView({ chart: $("trend"), legend: $("legend"), table: $("trend-table"), note: $("trend-note") }, data, state, store, { height: 300 });
+  renderTrendView({ chart: $("trend"), legend: $("legend"), table: $("trend-table"), note: $("trend-note") }, data, state, store, { height: sideBySide ? 570 : 300 });
   renderStats($("stats"), data, state);
   $("compare-sentence").textContent = compareSentence(data, state);
   renderCompareView({ dots: $("dots"), note: $("compare-note"), foot: $("dots-foot"), table: $("dots-table"),
     tabs: [...document.querySelectorAll("[data-group]")] }, data, state, store);
   mapApi = renderMapView({ map: $("map"), legend: $("map-legend"), note: $("map-note") }, data, state, store,
-    { maxHeight: 480, onSelect: () => openDrawer($("map").querySelector("svg")) });
+    { maxHeight: sideBySide ? 720 : 480, onSelect: () => openDrawer($("map").querySelector("svg")) });
   const n = renderStationTable($("stations"), data, state, store, { pageSize: PAGE_SIZE, onHover: (code) => mapApi.highlight(code), onOpen: () => openDrawer() });
   const sortName = { vsMedian: "difference from median", place: "location", updated: "update time" }[state.sort.key] ?? state.sort.key;
   $("stations-note").textContent = `${formatCount(n)} stations${state.search.trim() ? ` matching “${state.search.trim()}”` : ""} · sorted by ${sortName}`;
@@ -187,6 +204,7 @@ async function start() {
     bindFilters(document, data, store);
     bindSearch($("search"), store);
     bindTabs([...document.querySelectorAll("[data-group]")], store);
+    bindSaving($("fleet"), data, store, () => renderSavingPanel(store.get()));
     bindShell();
     store.subscribe(() => keepFocus(render));
     render();

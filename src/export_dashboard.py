@@ -4,7 +4,7 @@ Called by .github/workflows/collect.yml as `python -m src.export_dashboard --out
 Locally: `python -m src.export_dashboard --out site/data`, then `python -m http.server -d site`
 (needs GCP_PROJECT and BQ_DATASET, like the other scripts).
 
-The browser never talks to BigQuery: it only reads this file. The queries read the report view only, with one parameter
+The browser never talks to BigQuery: it only reads this file. The queries read the report views only, with one parameter
 (the window in days), a bytes cap and a timeout. Prices are published prices only (observed_that_day, not suspect).
 If any check fails, nothing is written, so the deploy step never publishes a broken or partial snapshot.
 """
@@ -36,6 +36,7 @@ MAX_BYTES_BILLED = 1_000_000_000  # 1 GB per query; each run bills ~50 MB per qu
 JOB_TIMEOUT_MS = 120_000
 MAX_PAIRS = 100_000  # station x fuel pairs; ~14k today
 MAX_OUTPUT_BYTES = 15_000_000
+FLEET_VEHICLES = 20  # the fleet of the README question; the reader can change it on the page
 UNITS = {"litro", "kg", "m3"}
 
 STATION_FIELDS = ["code", "name", "type", "brand", "district", "municipality", "locality", "address", "lat", "lon"]
@@ -83,6 +84,24 @@ def window_dates(first: date, latest: date, window_days: int) -> list[date]:
     """The days shown: up to `window_days` days ending on the latest day, never before the first collected day."""
     start = max(first, latest - timedelta(days=window_days - 1))
     return [start + timedelta(days=i) for i in range((latest - start).days + 1)]
+
+
+def build_saving(rows: list[dict]) -> dict[str, Any]:
+    """The saving per litre (country and districts) and the assumptions the fleet calculator starts from."""
+    per_litre = {r["district"]: r["saving_eur_per_litre"] for r in rows}
+    if any(per_litre.get(d) is None for d in ["All", *per_litre]):
+        raise ValueError("no fleet saving for the country or for a district")
+    country = next(r for r in rows if r["district"] == "All")
+    # each area carries its own days: a district can have fewer usable days than the country
+    areas = {r["district"]: {"per_litre": round(float(r["saving_eur_per_litre"]), 4), "n_days": r["n_days"],
+                             "first_date": r["first_date"].isoformat(), "last_date": r["last_date"].isoformat()}
+             for r in rows}
+    return {
+        "country": areas["All"],
+        "districts": {d: area for d, area in areas.items() if d != "All"},
+        "defaults": {"vehicles": FLEET_VEHICLES, "km": country["km_per_year"], "consumption": float(country["litres_per_100km"]),
+                     "share": round(country["share_at_cheapest"] * 100)},
+    }
 
 
 def build_payload(results: dict[str, list[dict]], window_days: int, generated_at: datetime) -> dict[str, Any]:
@@ -144,6 +163,7 @@ def build_payload(results: dict[str, list[dict]], window_days: int, generated_at
              "carried": a["n_carried"], "changes": a["n_changes"], "suspect": a["n_suspect"]}
             for a in results["04_daily_activity"]
         ],
+        "saving": build_saving(results["06_fleet_saving"]),
     }
     validate(payload)
     return payload

@@ -123,6 +123,50 @@ test("week movers need the day 7 days earlier", () => {
   assert.equal(data.weekMovers({ ...base, day: 3 }).available, false);
 });
 
+// a day with no collection: day 0 has no published price for any fuel, and the activity says so
+const gapData = createData(loadModel({ ...payload,
+  prices: { ...payload.prices, rows: payload.prices.rows.map(([s, f, p, u]) => [s, f, [null, ...p.slice(1)], u]) },
+  activity: payload.dates.map((date, i) => ({ fuel: 5, date, published: i === 0 ? 0 : 4, carried: 0, changes: 0, suspect: 0 })) }));
+
+test("a day that was not collected is told apart from a week in which nothing changed", () => {
+  assert.equal(gapData.weekMovers(base).available, false);
+  assert.equal(gapData.wasCollected("2026-10-04"), false);
+  assert.equal(gapData.wasCollected("2026-10-05"), true);
+  assert.equal(gapData.kpi(base, 5).reason, "Nothing was collected on 4 Oct");
+  assert.match(join(summarySegments(gapData, base)), /the latest day collected\. No weekly comparison: nothing was collected on 4 Oct\. Based on 4 stations\.$/);
+});
+
+test("weekly changes need a station with a price on both days, not just any price a week earlier", () => {
+  const apart = createData(loadModel({ ...payload, prices: { ...payload.prices, rows: [
+    [0, 5, [2000, null, null, null, null, null, null, null], null],
+    [1, 5, [null, null, null, null, null, null, null, 2100], null],
+  ] } }));
+  assert.equal(apart.weekMovers(base).available, false);
+});
+
+test("the comparison sentence adds the saving inside a municipality when it beats the gap between districts", () => {
+  const withSaving = createData(loadModel({ ...payload, saving: { country: { per_litre: 0.1232 }, districts: {}, defaults: {} } }));
+  assert.match(compareSentence(withSaving, base), /€0\.025 a litre\. Inside a municipality the choice matters more: €0\.123 a litre on average\.$/);
+  // two districts for fuel 1 and two municipalities in Faro, so the sentence is complete and only the guard leaves the addition out
+  const lpg = [[0, 1, Array(8).fill(1000), null], [2, 1, Array(8).fill(1010), null]];
+  const twoFuels = createData(loadModel({ ...payload, saving: { country: { per_litre: 0.1232 }, districts: {}, defaults: {} },
+    prices: { ...payload.prices, rows: [...payload.prices.rows.filter((r) => r[1] !== 1), ...lpg] } }));
+  for (const state of [{ ...base, district: "Faro" }, { ...base, fuel: 1 }]) {
+    const sentence = compareSentence(twoFuels, state);
+    assert.match(sentence, /^The cheapest .* a gap of /);
+    assert.doesNotMatch(sentence, /Inside a municipality/);
+  }
+});
+
+test("the reader's fleet travels in the link", () => {
+  const saving = { country: { per_litre: 0.1 }, districts: {}, defaults: { vehicles: 20, km: 25000, consumption: 8, share: 75 } };
+  const d = createData(loadModel({ ...payload, saving }));
+  const state = { ...base, fleet: { ...saving.defaults, km: 40000 } };
+  assert.equal(paramsFromState(state, d).toString(), "fuel=5&km=40000");
+  assert.deepEqual(stateFromParams(paramsFromState(state, d), d).fleet, state.fleet);
+  assert.equal(stateFromParams(new URLSearchParams("km=40000"), data).fleet, null); // no saving in the data
+});
+
 test("store: changing district clears the municipality and resets the page", () => {
   const store = createStore({ ...base, district: "Faro", municipality: "Loulé", page: 3 });
   store.set({ district: "Lisboa" });
@@ -155,7 +199,7 @@ test("summary sentence states the median, the weekly change and the station coun
   assert.equal(join(summarySegments(data, base)), "Diesel cost a median €2.125 a litre in mainland Portugal on 11 Oct 2026, "
     + "the latest day collected, €0.025 less than a week earlier (−1.2%). Based on 4 stations.");
   assert.equal(summarySegments(data, base).filter((s) => s.strong).length, 2);
-  assert.match(join(summarySegments(data, { ...base, day: 3 })), /\(no week-on-week comparison: no data for 30 Sept?\)\. Based on 1 station\.$/);
+  assert.match(join(summarySegments(data, { ...base, day: 3 })), /\. No weekly comparison: no data for 30 Sept?\. Based on 1 station\.$/);
   assert.match(join(summarySegments(data, { ...base, district: "Faro", brand: "REPSOL" })), /^No station published a Diesel price in Faro district at REPSOL/);
 });
 

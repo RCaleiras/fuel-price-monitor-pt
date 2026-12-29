@@ -22,10 +22,18 @@ export function summarySegments(data, state) {
   } else if (k.comparable) {
     out.push({ text: ", the same as a week earlier" });
   } else {
-    out.push({ text: ` (${k.reason.replace(/^No comparison: /, "no week-on-week comparison: ")})` });
+    const why = k.reason.replace(/^(No comparison|Not comparable): /, "");
+    out.push({ text: `. No weekly comparison: ${why[0].toLowerCase()}${why.slice(1)}` });
   }
   out.push({ text: `. Based on ${stations(k.current.n)}.` });
   return out;
+}
+
+/** Where to look first: the station inside the municipality matters more than the district (diesel, whole history). */
+function insideMunicipality(data, state, key, gapMilli) {
+  const saving = (data.saving?.country.per_litre ?? 0) * 1000; // EUR -> milli-euro, like every price here
+  if (key !== "district" || state.fuel !== data.defaultFuel.id || saving <= gapMilli) return "";
+  return ` Inside a municipality the choice matters more: ${formatEuro(saving)} a litre on average.`;
 }
 
 /** One sentence naming the cheapest and dearest group, with the station counts behind each median. */
@@ -41,5 +49,6 @@ export function compareSentence(data, state) {
   const dear = `${formatEuro(hi.median)}, ${stations(hi.n)}`;
   if (g.key === "brand") return `Among brands with at least ${MIN_BRAND_STATIONS} stations, ${lo.label} is the cheapest (${cheap}) and ${hi.label} the dearest (${dear}): ${gap}.`;
   if (g.key === "type") return `${lo.label} stations are the cheapest (${cheap}); ${hi.label.toLowerCase()} stations the dearest (${dear}): ${gap}.`;
-  return `The cheapest ${g.key} is ${lo.label} (${cheap}); the dearest is ${hi.label} (${dear}): ${gap}.`;
+  const regions = `The cheapest ${g.key} is ${lo.label} (${cheap}); the dearest is ${hi.label} (${dear}): ${gap}.`;
+  return regions + insideMunicipality(data, state, g.key, hi.median - lo.median);
 }
