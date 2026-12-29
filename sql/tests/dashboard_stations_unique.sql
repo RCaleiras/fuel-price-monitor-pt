@@ -4,14 +4,14 @@
 -- parameter the export queries in sql/dashboard/ use, so the test always checks the window that is exported.
 WITH bounds AS (
   SELECT MAX(price_date) AS latest_date
-  FROM `fuel-monitor-pt.fuel_monitor.rpt_station_price_daily`
+  FROM `${dataset}.rpt_station_price_daily`
 ),
 
 stations AS (
   SELECT DISTINCT
     r.station_code, r.station_name, r.station_type, r.brand, r.district, r.municipality, r.locality, r.address,
     r.latitude, r.longitude
-  FROM `fuel-monitor-pt.fuel_monitor.rpt_station_price_daily` AS r
+  FROM `${dataset}.rpt_station_price_daily` AS r
   CROSS JOIN bounds AS b
   WHERE r.observed_that_day
     AND NOT r.is_suspect_price

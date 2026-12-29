@@ -6,7 +6,7 @@
 -- Facts hold keys, not names: station_sk and fuel_sk come from the dimensions (join on the DGEG code) and fall back to
 -- -1 "Unknown" when the dimension has no row, so the keys are never NULL. Station attributes are the current ones.
 -- Must run after dim_stations and dim_fuel_type (src/build_models.py runs files in name order: dim_* before fct_*).
-CREATE OR REPLACE TABLE `fuel-monitor-pt.fuel_monitor.fct_station_price_daily` AS
+CREATE OR REPLACE TABLE `${dataset}.fct_station_price_daily` AS
 SELECT
   p.price_date,
   COALESCE(s.station_sk, -1) AS station_sk,
@@ -20,6 +20,6 @@ SELECT
   p.days_since_price_update,
   p.price_updated_at,
   p.is_suspect_price
-FROM `fuel-monitor-pt.fuel_monitor.stg_station_prices` AS p
-LEFT JOIN `fuel-monitor-pt.fuel_monitor.dim_stations` AS s ON s.station_code = p.station_id
-LEFT JOIN `fuel-monitor-pt.fuel_monitor.dim_fuel_type` AS f ON f.fuel_code = p.fuel_id;
+FROM `${dataset}.stg_station_prices` AS p
+LEFT JOIN `${dataset}.dim_stations` AS s ON s.station_code = p.station_id
+LEFT JOIN `${dataset}.dim_fuel_type` AS f ON f.fuel_code = p.fuel_id;

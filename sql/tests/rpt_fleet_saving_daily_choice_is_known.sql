@@ -3,7 +3,7 @@
 -- window functions the model uses, so the same mistake cannot hide in both.
 WITH diesel AS (
   SELECT price_date, district, municipality, station_sk, price_eur
-  FROM `fuel-monitor-pt.fuel_monitor.rpt_station_price_daily`
+  FROM `${dataset}.rpt_station_price_daily`
   WHERE fuel_name = 'Gasóleo simples' AND observed_that_day AND NOT is_suspect_price AND district != 'Unknown'
 ),
 
@@ -46,7 +46,7 @@ FROM expected AS e
 INNER JOIN both_days AS b ON b.price_date = e.price_date AND b.station_sk = e.station_sk
 INNER JOIN averages AS a
   ON a.price_date = e.price_date AND a.district = e.district AND a.municipality = e.municipality
-FULL OUTER JOIN `fuel-monitor-pt.fuel_monitor.rpt_fleet_saving_daily` AS m
+FULL OUTER JOIN `${dataset}.rpt_fleet_saving_daily` AS m
   ON m.price_date = e.price_date AND m.district = e.district AND m.municipality = e.municipality
 WHERE e.station_sk IS DISTINCT FROM m.chosen_station_sk
   OR b.price_eur IS DISTINCT FROM m.chosen_price_eur

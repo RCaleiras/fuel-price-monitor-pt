@@ -6,7 +6,7 @@ WITH checked AS (
     *,
     LAG(price_eur) OVER (PARTITION BY station_id, fuel_id ORDER BY price_date) AS expected_previous_price_eur,
     price_date = MIN(price_date) OVER (PARTITION BY station_id, fuel_id) AS is_first_day
-  FROM `fuel-monitor-pt.fuel_monitor.stg_station_prices`
+  FROM `${dataset}.stg_station_prices`
 )
 
 SELECT station_id, fuel_id, price_date, price_eur, previous_price_eur, is_price_change

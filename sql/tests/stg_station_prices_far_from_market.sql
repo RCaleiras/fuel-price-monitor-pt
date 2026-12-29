@@ -9,7 +9,7 @@ WITH published AS (
     price_updated_at,
     is_suspect_price,
     PERCENTILE_CONT(IF(price_eur > 0, price_eur, NULL), 0.5) OVER (PARTITION BY fuel_id, price_date) AS median_eur
-  FROM `fuel-monitor-pt.fuel_monitor.stg_station_prices`
+  FROM `${dataset}.stg_station_prices`
   WHERE observed_that_day AND is_fleet_fuel
 )
 

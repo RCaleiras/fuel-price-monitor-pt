@@ -1,7 +1,7 @@
 -- Must return 0 rows. Three scenarios for each district and for 'All', a plausible saving per litre (between 0 and
 -- 0.40 EUR), scenarios in the right order, and the 'All' row equal to the average over every municipality and day.
 WITH yearly AS (
-  SELECT * FROM `fuel-monitor-pt.fuel_monitor.rpt_fleet_saving_yearly`
+  SELECT * FROM `${dataset}.rpt_fleet_saving_yearly`
 ),
 
 per_district AS (
@@ -18,7 +18,7 @@ per_district AS (
 
 country AS (
   SELECT SUM(saving_eur_per_litre * n_stations) / SUM(n_stations) AS saving_eur_per_litre
-  FROM `fuel-monitor-pt.fuel_monitor.rpt_fleet_saving_daily`
+  FROM `${dataset}.rpt_fleet_saving_daily`
 )
 
 SELECT 'scenarios or range' AS problem, district, saving_eur_per_litre

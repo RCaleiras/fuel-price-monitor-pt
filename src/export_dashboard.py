@@ -22,6 +22,7 @@ from dotenv import load_dotenv
 from google.cloud import bigquery
 
 from src.collect import build_client
+from src.sql_template import read_sql
 
 QUERIES_DIR = Path(__file__).resolve().parent.parent / "sql" / "dashboard"
 OUTPUT_FILE = "dashboard.json"
@@ -59,7 +60,7 @@ def run_query(client: bigquery.Client, path: Path, window_days: int) -> list[dic
         job_timeout_ms=JOB_TIMEOUT_MS,
     )
     log.info("running %s", path.name)
-    rows = client.query(path.read_text(encoding="utf-8"), job_config=config).result()
+    rows = client.query(read_sql(path), job_config=config).result()
     return [dict(row.items()) if hasattr(row, "items") else dict(row) for row in rows]
 
 

@@ -6,7 +6,7 @@
 -- station, so it is left out, and so is a municipality where no station published on both days.
 -- A municipality with one station has a saving of 0 and stays in: there the choice does not exist.
 -- A view: small, and always in step with the fact. Read by rpt_fleet_saving_yearly.
-CREATE OR REPLACE VIEW `fuel-monitor-pt.fuel_monitor.rpt_fleet_saving_daily` AS
+CREATE OR REPLACE VIEW `${dataset}.rpt_fleet_saving_daily` AS
 WITH published AS (
   SELECT
     fct.price_date,
@@ -16,10 +16,10 @@ WITH published AS (
     fct.price_eur,
     LAG(fct.price_date) OVER station_days AS previous_date,
     LAG(fct.price_eur) OVER station_days AS previous_price_eur
-  FROM `fuel-monitor-pt.fuel_monitor.fct_station_price_daily` AS fct
-  INNER JOIN `fuel-monitor-pt.fuel_monitor.dim_fuel_type` AS fu ON fu.fuel_sk = fct.fuel_sk
-  INNER JOIN `fuel-monitor-pt.fuel_monitor.dim_stations` AS st ON st.station_sk = fct.station_sk
-  INNER JOIN `fuel-monitor-pt.fuel_monitor.dim_location` AS loc ON loc.location_sk = st.location_sk
+  FROM `${dataset}.fct_station_price_daily` AS fct
+  INNER JOIN `${dataset}.dim_fuel_type` AS fu ON fu.fuel_sk = fct.fuel_sk
+  INNER JOIN `${dataset}.dim_stations` AS st ON st.station_sk = fct.station_sk
+  INNER JOIN `${dataset}.dim_location` AS loc ON loc.location_sk = st.location_sk
   WHERE fu.fuel_name = 'Gasóleo simples'
     AND fct.observed_that_day
     AND NOT fct.is_suspect_price
