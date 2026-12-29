@@ -9,7 +9,7 @@
 -- The yearly figure projects the days collected so far, it is not a full year of data (see n_days).
 -- Gross saving at the published price, VAT included: no fleet card discount, no VAT deduction, no detour.
 -- Must run after rpt_fleet_saving_daily (src/build_models.py runs files in name order).
-CREATE OR REPLACE VIEW `fuel-monitor-pt.fuel_monitor.rpt_fleet_saving_yearly` AS
+CREATE OR REPLACE VIEW `${dataset}.rpt_fleet_saving_yearly` AS
 WITH scenarios AS (
   SELECT *
   FROM UNNEST([
@@ -27,7 +27,7 @@ by_district AS (
     MAX(price_date) AS last_date,
     SUM(avg_price_eur * n_stations) / SUM(n_stations) AS avg_price_eur,
     SUM(saving_eur_per_litre * n_stations) / SUM(n_stations) AS saving_eur_per_litre
-  FROM `fuel-monitor-pt.fuel_monitor.rpt_fleet_saving_daily` AS m
+  FROM `${dataset}.rpt_fleet_saving_daily` AS m
   GROUP BY ROLLUP (m.district)
 )
 

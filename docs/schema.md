@@ -22,6 +22,9 @@ from the first full-day sample (DGEG lists 13 road fuels since 2026-10-20); the 
 | model | `fact_price_weekly_national` | week x fuel x component | cleaned `raw_weekly_national` | planned |
 
 ## How the pipeline runs
+The SQL files write `${dataset}.table`; `src/sql_template.py` fills in `GCP_PROJECT` and `BQ_DATASET`. To run a file by hand,
+print it filled in: `python -m src.sql_template <file>`.
+
 1. `collect-fuel-prices` (GitHub Actions, 06:01 UTC; the schedule can start late or skip a day):
    - step "Run collector" (`src.collect`) appends one snapshot to `raw_station_prices`;
    - step "Build models" (`src.build_models`) runs `sql/staging/*.sql` first (rebuilds `stg_station_prices`), then

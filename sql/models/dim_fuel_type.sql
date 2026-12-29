@@ -3,7 +3,7 @@
 -- gets the next number (MAX + 1). Name, unit and fleet flag are overwritten if they change (no history).
 -- fuel_sk = -1 is the "Unknown" row: facts use COALESCE(d.fuel_sk, -1) when a fuel is missing, so they never hold NULL.
 -- Run by src/build_models.py after each collection; safe to run again (it only adds what is missing).
-CREATE TABLE IF NOT EXISTS `fuel-monitor-pt.fuel_monitor.dim_fuel_type` (
+CREATE TABLE IF NOT EXISTS `${dataset}.dim_fuel_type` (
   fuel_sk INT64 NOT NULL,
   fuel_code INT64 NOT NULL,
   fuel_name STRING,
@@ -11,31 +11,31 @@ CREATE TABLE IF NOT EXISTS `fuel-monitor-pt.fuel_monitor.dim_fuel_type` (
   is_fleet_fuel BOOL
 );
 
-INSERT INTO `fuel-monitor-pt.fuel_monitor.dim_fuel_type` (fuel_sk, fuel_code, fuel_name, unit, is_fleet_fuel)
+INSERT INTO `${dataset}.dim_fuel_type` (fuel_sk, fuel_code, fuel_name, unit, is_fleet_fuel)
 SELECT -1, -1, 'Unknown', CAST(NULL AS STRING), FALSE
 FROM (SELECT 1)
-WHERE NOT EXISTS (SELECT 1 FROM `fuel-monitor-pt.fuel_monitor.dim_fuel_type` WHERE fuel_sk = -1);
+WHERE NOT EXISTS (SELECT 1 FROM `${dataset}.dim_fuel_type` WHERE fuel_sk = -1);
 
 -- The fuels of the latest day (the daily series carries every fuel ever collected, so none disappears).
 CREATE TEMP TABLE latest_fuels AS
 SELECT DISTINCT fuel_id AS fuel_code, fuel_name, unit, is_fleet_fuel
-FROM `fuel-monitor-pt.fuel_monitor.stg_station_prices`
-WHERE price_date = (SELECT MAX(price_date) FROM `fuel-monitor-pt.fuel_monitor.stg_station_prices`);
+FROM `${dataset}.stg_station_prices`
+WHERE price_date = (SELECT MAX(price_date) FROM `${dataset}.stg_station_prices`);
 
 -- New fuels only: the next numbers after the current maximum (the first real fuel gets 1).
-INSERT INTO `fuel-monitor-pt.fuel_monitor.dim_fuel_type` (fuel_sk, fuel_code, fuel_name, unit, is_fleet_fuel)
+INSERT INTO `${dataset}.dim_fuel_type` (fuel_sk, fuel_code, fuel_name, unit, is_fleet_fuel)
 SELECT
-  GREATEST((SELECT MAX(fuel_sk) FROM `fuel-monitor-pt.fuel_monitor.dim_fuel_type`), 0)
+  GREATEST((SELECT MAX(fuel_sk) FROM `${dataset}.dim_fuel_type`), 0)
     + ROW_NUMBER() OVER (ORDER BY fuel_code),
   fuel_code,
   fuel_name,
   unit,
   is_fleet_fuel
 FROM latest_fuels
-WHERE fuel_code NOT IN (SELECT fuel_code FROM `fuel-monitor-pt.fuel_monitor.dim_fuel_type`);
+WHERE fuel_code NOT IN (SELECT fuel_code FROM `${dataset}.dim_fuel_type`);
 
 -- Existing fuels keep their fuel_sk; only the descriptive columns follow the source.
-UPDATE `fuel-monitor-pt.fuel_monitor.dim_fuel_type` AS d
+UPDATE `${dataset}.dim_fuel_type` AS d
 SET fuel_name = s.fuel_name, unit = s.unit, is_fleet_fuel = s.is_fleet_fuel
 FROM latest_fuels AS s
 WHERE d.fuel_code = s.fuel_code

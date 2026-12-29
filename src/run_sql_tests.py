@@ -23,6 +23,7 @@ from google.cloud import bigquery
 
 from src.collect import build_client
 from src.export_dashboard import DEFAULT_WINDOW_DAYS
+from src.sql_template import read_sql
 
 TESTS_DIR = Path(__file__).resolve().parent.parent / "sql" / "tests"
 MAX_BYTES_BILLED = 200_000_000  # ~4x the heaviest test today (50 MiB: 5 tables x 10 MiB minimum)
@@ -68,7 +69,7 @@ def _parameters(sql: str, window_days: int) -> list[bigquery.ScalarQueryParamete
 
 def run_one(client: bigquery.Client, path: Path, window_days: int = DEFAULT_WINDOW_DAYS) -> TestResult:
     """Run one test; anything but a SELECT that returns its complete row set is an error, never a pass."""
-    sql = path.read_text(encoding="utf-8")
+    sql = read_sql(path)
     if not sql.strip():
         return _error(path, "empty test file")
     parameters = _parameters(sql, window_days)

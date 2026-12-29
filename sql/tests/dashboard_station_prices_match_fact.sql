@@ -5,13 +5,13 @@
 -- parameter the export queries in sql/dashboard/ use, so the test always checks the window that is exported.
 WITH bounds AS (
   SELECT MAX(price_date) AS latest_date
-  FROM `fuel-monitor-pt.fuel_monitor.fct_station_price_daily`
+  FROM `${dataset}.fct_station_price_daily`
 ),
 
 fact AS (
   SELECT s.station_code, f.fuel_sk, f.price_date, f.price_eur
-  FROM `fuel-monitor-pt.fuel_monitor.fct_station_price_daily` AS f
-  JOIN `fuel-monitor-pt.fuel_monitor.dim_stations` AS s ON s.station_sk = f.station_sk
+  FROM `${dataset}.fct_station_price_daily` AS f
+  JOIN `${dataset}.dim_stations` AS s ON s.station_sk = f.station_sk
   CROSS JOIN bounds AS b
   WHERE f.observed_that_day
     AND NOT f.is_suspect_price
@@ -25,7 +25,7 @@ export AS (
     r.station_code,
     r.fuel_sk,
     ARRAY_AGG(STRUCT(r.price_date, r.price_eur) ORDER BY r.price_date) AS prices
-  FROM `fuel-monitor-pt.fuel_monitor.rpt_station_price_daily` AS r
+  FROM `${dataset}.rpt_station_price_daily` AS r
   CROSS JOIN bounds AS b
   WHERE r.observed_that_day
     AND NOT r.is_suspect_price

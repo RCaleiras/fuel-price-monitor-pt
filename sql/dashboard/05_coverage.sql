@@ -4,4 +4,4 @@ SELECT
   MIN(price_date) AS first_date,
   MAX(price_date) AS latest_date,
   COUNT(DISTINCT IF(observed_that_day, price_date, NULL)) AS n_days
-FROM `fuel-monitor-pt.fuel_monitor.rpt_station_price_daily`
+FROM `${dataset}.rpt_station_price_daily`

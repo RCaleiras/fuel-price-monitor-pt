@@ -11,7 +11,7 @@
 -- so the test dim_location_matches_stations flags it on purpose.
 -- Places whose stations DGEG stopped publishing stay here.
 -- Must run before dim_stations (src/build_models.py runs files in name order). Safe to run again.
-CREATE TABLE IF NOT EXISTS `fuel-monitor-pt.fuel_monitor.dim_location` (
+CREATE TABLE IF NOT EXISTS `${dataset}.dim_location` (
   location_sk INT64 NOT NULL,
   location_key STRING NOT NULL,
   district STRING,
@@ -19,10 +19,10 @@ CREATE TABLE IF NOT EXISTS `fuel-monitor-pt.fuel_monitor.dim_location` (
   locality STRING
 );
 
-INSERT INTO `fuel-monitor-pt.fuel_monitor.dim_location` (location_sk, location_key, district, municipality, locality)
+INSERT INTO `${dataset}.dim_location` (location_sk, location_key, district, municipality, locality)
 SELECT -1, 'UNKNOWN', 'Unknown', 'Unknown', 'Unknown'
 FROM (SELECT 1)
-WHERE NOT EXISTS (SELECT 1 FROM `fuel-monitor-pt.fuel_monitor.dim_location` WHERE location_sk = -1);
+WHERE NOT EXISTS (SELECT 1 FROM `${dataset}.dim_location` WHERE location_sk = -1);
 
 -- Latest day only, like dim_stations. Spellings are counted per station so the most frequent one wins.
 CREATE TEMP TABLE latest_locations AS
@@ -32,8 +32,8 @@ WITH cleaned AS (
     NULLIF(TRIM(REGEXP_REPLACE(district, r'\s+', ' ')), '') AS district,
     NULLIF(TRIM(REGEXP_REPLACE(municipality, r'\s+', ' ')), '') AS municipality,
     COALESCE(NULLIF(TRIM(REGEXP_REPLACE(locality, r'\s+', ' ')), ''), 'Unknown') AS locality
-  FROM `fuel-monitor-pt.fuel_monitor.stg_station_prices`
-  WHERE price_date = (SELECT MAX(price_date) FROM `fuel-monitor-pt.fuel_monitor.stg_station_prices`)
+  FROM `${dataset}.stg_station_prices`
+  WHERE price_date = (SELECT MAX(price_date) FROM `${dataset}.stg_station_prices`)
     AND station_id IS NOT NULL
 ),
 spellings AS (
@@ -57,19 +57,19 @@ QUALIFY ROW_NUMBER() OVER (
 ) = 1;
 
 -- New places only: the next numbers after the current maximum (the first real place gets 1).
-INSERT INTO `fuel-monitor-pt.fuel_monitor.dim_location`
+INSERT INTO `${dataset}.dim_location`
 SELECT
-  GREATEST((SELECT MAX(location_sk) FROM `fuel-monitor-pt.fuel_monitor.dim_location`), 0)
+  GREATEST((SELECT MAX(location_sk) FROM `${dataset}.dim_location`), 0)
     + ROW_NUMBER() OVER (ORDER BY location_key),
   location_key,
   district,
   municipality,
   locality
 FROM latest_locations
-WHERE location_key NOT IN (SELECT location_key FROM `fuel-monitor-pt.fuel_monitor.dim_location`);
+WHERE location_key NOT IN (SELECT location_key FROM `${dataset}.dim_location`);
 
 -- Existing places keep their location_sk; only the display names follow the source.
-UPDATE `fuel-monitor-pt.fuel_monitor.dim_location` AS d
+UPDATE `${dataset}.dim_location` AS d
 SET
   district = s.district,
   municipality = s.municipality,

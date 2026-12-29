@@ -12,6 +12,7 @@ on:
       - "src/run_sql_tests.py"
       - "src/export_dashboard.py"  # DEFAULT_WINDOW_DAYS, the window the dashboard tests check
       - "src/collect.py"  # build_client
+      - "src/sql_template.py"  # fills in the project and dataset
       - "requirements.txt"
       - ".github/workflows/validate-sql.yml"
 

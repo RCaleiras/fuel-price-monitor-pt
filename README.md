@@ -72,6 +72,12 @@ Everything runs in GitHub Actions:
 
 Details, decisions and open questions in `docs/schema.md`; sources and data quality findings in `docs/sources.md`.
 
+### Why plain SQL and not dbt
+A choice, not an oversight. There are nine model files that run once a day, and the order they need fits in their names
+(staging, `dim_`, `fct_`, `rpt_`). About 40 lines of Python run them, and each data rule is a SQL query that must return no rows.
+dbt would do the same with one more tool to install and keep up to date. I would move to it when the models no longer fit
+one simple order, when more people change them, or when each pull request needs its own copy of the tables.
+
 ## Dashboard
 Public, interactive and free to run: a static site (`site/`) on GitHub Pages that reads one JSON file exported every
 day from BigQuery by `src/export_dashboard.py`. In English; filters by fuel, district, municipality, brand and station
@@ -91,8 +97,8 @@ Plain diesel, data up to 2026-12-29 (queries in `sql/analysis/readme_insights.sq
    between Monday and Thursday, some weeks up and others down.
 
 ## How to reproduce
-1. Copy `config.example.env` to `.env` and fill in your GCP project. The files in `sql/` name this repo's project and
-   dataset (`fuel-monitor-pt.fuel_monitor`): replace them with yours.
+1. Copy `config.example.env` to `.env` and fill in your GCP project and dataset. The SQL files write `${dataset}` and the
+   scripts fill it in, so no file needs editing. The dataset must exist (the project uses the EU location).
 2. `pip install -r requirements.txt`
 3. `python -m src.load_history` (one-off), then `python -m src.collect` (daily).
 4. `python -m src.build_models` (daily, after the collector) rebuilds the staging table in `sql/staging/`, then creates

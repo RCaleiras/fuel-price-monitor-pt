@@ -15,13 +15,13 @@
 -- The block does nothing once the table exists.
 IF EXISTS (
   SELECT 1
-  FROM `fuel-monitor-pt.fuel_monitor.INFORMATION_SCHEMA.TABLES`
+  FROM `${dataset}.INFORMATION_SCHEMA.TABLES`
   WHERE table_name = 'stg_station_prices' AND table_type = 'VIEW'
 ) THEN
-  DROP VIEW `fuel-monitor-pt.fuel_monitor.stg_station_prices`;
+  DROP VIEW `${dataset}.stg_station_prices`;
 END IF;
 
-CREATE OR REPLACE TABLE `fuel-monitor-pt.fuel_monitor.stg_station_prices` AS
+CREATE OR REPLACE TABLE `${dataset}.stg_station_prices` AS
 WITH parsed AS (
   SELECT
     Id AS station_id,
@@ -59,7 +59,7 @@ WITH parsed AS (
     Longitude AS longitude,
     DATE(collected_at) AS collected_date,
     collected_at
-  FROM `fuel-monitor-pt.fuel_monitor.raw_station_prices`
+  FROM `${dataset}.raw_station_prices`
   WHERE TRUE
 ),
 

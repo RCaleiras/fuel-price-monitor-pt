@@ -12,6 +12,7 @@ from dotenv import load_dotenv
 from google.cloud import bigquery
 
 from src.collect import build_client
+from src.sql_template import read_sql
 
 SQL_DIR = Path(__file__).resolve().parent.parent / "sql"
 STAGING_DIR = SQL_DIR / "staging"
@@ -36,7 +37,7 @@ def sql_files() -> list[Path]:
 def run_model(client: bigquery.Client, path: Path) -> None:
     """Run one script and wait for it; raises if any statement fails."""
     log.info("running %s", path.name)
-    client.query(path.read_text(encoding="utf-8")).result()
+    client.query(read_sql(path)).result()
 
 
 def main() -> None:

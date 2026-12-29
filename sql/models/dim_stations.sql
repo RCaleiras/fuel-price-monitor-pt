@@ -8,7 +8,7 @@
 -- Stations DGEG stopped publishing stay here with their last known attributes (the daily series carries them).
 -- Must run after dim_location (src/build_models.py runs files in name order).
 -- Run by src/build_models.py after each collection; safe to run again (it only adds what is missing).
-CREATE TABLE IF NOT EXISTS `fuel-monitor-pt.fuel_monitor.dim_stations` (
+CREATE TABLE IF NOT EXISTS `${dataset}.dim_stations` (
   station_sk INT64 NOT NULL,
   station_code INT64 NOT NULL,
   station_name STRING,
@@ -25,12 +25,12 @@ CREATE TABLE IF NOT EXISTS `fuel-monitor-pt.fuel_monitor.dim_stations` (
 -- only while the old columns still exist: every station gets the location_sk of its place, then the text columns go.
 IF EXISTS (
   SELECT 1
-  FROM `fuel-monitor-pt.fuel_monitor.INFORMATION_SCHEMA.COLUMNS`
+  FROM `${dataset}.INFORMATION_SCHEMA.COLUMNS`
   WHERE table_name = 'dim_stations' AND column_name = 'municipality'
 ) THEN
-  ALTER TABLE `fuel-monitor-pt.fuel_monitor.dim_stations` ADD COLUMN IF NOT EXISTS location_sk INT64;
+  ALTER TABLE `${dataset}.dim_stations` ADD COLUMN IF NOT EXISTS location_sk INT64;
 
-  UPDATE `fuel-monitor-pt.fuel_monitor.dim_stations` AS d
+  UPDATE `${dataset}.dim_stations` AS d
   SET location_sk = COALESCE(l.location_sk, -1)
   FROM (
     SELECT
@@ -40,20 +40,20 @@ IF EXISTS (
         NULLIF(TRIM(REGEXP_REPLACE(municipality, r'\s+', ' ')), ''), '|',
         COALESCE(NULLIF(TRIM(REGEXP_REPLACE(locality, r'\s+', ' ')), ''), 'Unknown')
       )) AS location_key
-    FROM `fuel-monitor-pt.fuel_monitor.dim_stations`
+    FROM `${dataset}.dim_stations`
   ) AS k
-  LEFT JOIN `fuel-monitor-pt.fuel_monitor.dim_location` AS l ON l.location_key = k.location_key
+  LEFT JOIN `${dataset}.dim_location` AS l ON l.location_key = k.location_key
   WHERE d.station_sk = k.station_sk;
 
-  ALTER TABLE `fuel-monitor-pt.fuel_monitor.dim_stations` DROP COLUMN IF EXISTS district;
-  ALTER TABLE `fuel-monitor-pt.fuel_monitor.dim_stations` DROP COLUMN IF EXISTS municipality;
-  ALTER TABLE `fuel-monitor-pt.fuel_monitor.dim_stations` DROP COLUMN IF EXISTS locality;
+  ALTER TABLE `${dataset}.dim_stations` DROP COLUMN IF EXISTS district;
+  ALTER TABLE `${dataset}.dim_stations` DROP COLUMN IF EXISTS municipality;
+  ALTER TABLE `${dataset}.dim_stations` DROP COLUMN IF EXISTS locality;
 END IF;
 
-INSERT INTO `fuel-monitor-pt.fuel_monitor.dim_stations` (station_sk, station_code, station_name, location_sk)
+INSERT INTO `${dataset}.dim_stations` (station_sk, station_code, station_name, location_sk)
 SELECT -1, -1, 'Unknown', -1
 FROM (SELECT 1)
-WHERE NOT EXISTS (SELECT 1 FROM `fuel-monitor-pt.fuel_monitor.dim_stations` WHERE station_sk = -1);
+WHERE NOT EXISTS (SELECT 1 FROM `${dataset}.dim_stations` WHERE station_sk = -1);
 
 -- One row per station from the latest day. If a station's fuels disagree (some observed, some carried), the
 -- observed one wins, then the lowest fuel_id, so the pick is always the same.
@@ -69,22 +69,22 @@ SELECT
   p.postal_code,
   p.latitude,
   p.longitude
-FROM `fuel-monitor-pt.fuel_monitor.stg_station_prices` AS p
-LEFT JOIN `fuel-monitor-pt.fuel_monitor.dim_location` AS l
+FROM `${dataset}.stg_station_prices` AS p
+LEFT JOIN `${dataset}.dim_location` AS l
   ON l.location_key = UPPER(CONCAT(
     NULLIF(TRIM(REGEXP_REPLACE(p.district, r'\s+', ' ')), ''), '|',
     NULLIF(TRIM(REGEXP_REPLACE(p.municipality, r'\s+', ' ')), ''), '|',
     COALESCE(NULLIF(TRIM(REGEXP_REPLACE(p.locality, r'\s+', ' ')), ''), 'Unknown')
   ))
-WHERE p.price_date = (SELECT MAX(price_date) FROM `fuel-monitor-pt.fuel_monitor.stg_station_prices`)
+WHERE p.price_date = (SELECT MAX(price_date) FROM `${dataset}.stg_station_prices`)
   AND p.station_id IS NOT NULL
 QUALIFY ROW_NUMBER() OVER (PARTITION BY p.station_id ORDER BY p.observed_that_day DESC, p.fuel_id) = 1;
 
 -- New stations only: the next numbers after the current maximum (the first real station gets 1).
-INSERT INTO `fuel-monitor-pt.fuel_monitor.dim_stations`
+INSERT INTO `${dataset}.dim_stations`
   (station_sk, station_code, station_name, station_type, brand, location_sk, address, postal_code, latitude, longitude)
 SELECT
-  GREATEST((SELECT MAX(station_sk) FROM `fuel-monitor-pt.fuel_monitor.dim_stations`), 0)
+  GREATEST((SELECT MAX(station_sk) FROM `${dataset}.dim_stations`), 0)
     + ROW_NUMBER() OVER (ORDER BY station_code),
   station_code,
   station_name,
@@ -96,10 +96,10 @@ SELECT
   latitude,
   longitude
 FROM latest_stations
-WHERE station_code NOT IN (SELECT station_code FROM `fuel-monitor-pt.fuel_monitor.dim_stations`);
+WHERE station_code NOT IN (SELECT station_code FROM `${dataset}.dim_stations`);
 
 -- Existing stations keep their station_sk; only the descriptive columns follow the source.
-UPDATE `fuel-monitor-pt.fuel_monitor.dim_stations` AS d
+UPDATE `${dataset}.dim_stations` AS d
 SET
   station_name = s.station_name,
   station_type = s.station_type,

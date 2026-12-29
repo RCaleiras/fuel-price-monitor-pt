@@ -3,7 +3,7 @@
 -- Published prices only (observed_that_day) and no suspect price: the dashboard's "current price" rule.
 WITH bounds AS (
   SELECT MAX(price_date) AS latest_date
-  FROM `fuel-monitor-pt.fuel_monitor.rpt_station_price_daily`
+  FROM `${dataset}.rpt_station_price_daily`
 )
 
 SELECT
@@ -12,7 +12,7 @@ SELECT
   r.unit,
   r.is_fleet_fuel,
   COUNT(*) AS n_prices
-FROM `fuel-monitor-pt.fuel_monitor.rpt_station_price_daily` AS r
+FROM `${dataset}.rpt_station_price_daily` AS r
 CROSS JOIN bounds AS b
 WHERE r.observed_that_day
   AND NOT r.is_suspect_price
