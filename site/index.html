@@ -8,6 +8,16 @@
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="Fuel prices in mainland Portugal by station, municipality, district, brand and station type, updated every day from DGEG open data.">
   <title>Portugal Fuel Prices</title>
+  <!-- what LinkedIn, Slack and others show when the link is shared; they need full addresses -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://rcaleiras.github.io/fuel-price-monitor-pt/">
+  <meta property="og:title" content="How much can a fleet save by choosing where to refuel?">
+  <meta property="og:description" content="Daily prices from about 3,000 fuel stations in mainland Portugal, with a savings calculator for your fleet.">
+  <meta property="og:image" content="https://rcaleiras.github.io/fuel-price-monitor-pt/share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Fuel Monitor Portugal: how much can a fleet save by choosing where to refuel?">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="app.js"></script>
@@ -46,7 +56,7 @@
       <div class="rail-foot">
         <button type="button" class="fm-btn ghost" id="reset-all">Reset all filters</button>
         <button type="button" class="fm-btn rail-done" id="rail-done">Show results</button>
-        <p class="rail-note">Keyboard: <kbd>/</kbd> search · <kbd>Esc</kbd> closes a panel or returns to the latest day. The page address keeps your selection, so you can bookmark or share it.</p>
+        <p class="rail-note"><span class="for-mouse">Keyboard: <kbd>/</kbd> search · <kbd>Esc</kbd> closes a panel or returns to the latest day. </span>The page address keeps your selection, so you can bookmark or share it.</p>
       </div>
     </aside>
 
@@ -73,6 +83,21 @@
         <p class="board-foot">Change vs 7 days earlier · ▲ dearer ▼ cheaper · colour identifies the fuel, never good or bad. Select a fuel to drive every panel.</p>
       </section>
 
+      <section class="panel saving" id="saving" aria-labelledby="h-saving">
+        <div class="panel-head"><div><h2 id="h-saving">How much could your fleet save?</h2><p class="note" id="saving-note"></p></div></div>
+        <div class="save-body" data-skel>
+          <form id="fleet" class="save-form" novalidate>
+            <label class="f">Vehicles<input type="number" name="vehicles" min="1" max="5000" step="1" inputmode="numeric"></label>
+            <label class="f">Km a year, each<input type="number" name="km" min="1" max="300000" step="1000" inputmode="numeric"></label>
+            <label class="f">Litres per 100 km<input type="number" name="consumption" min="1" max="60" step="0.1" inputmode="decimal"></label>
+            <label class="f">Refuels at that station, %<input type="number" name="share" min="0" max="100" step="5" inputmode="numeric"></label>
+            <button type="reset" class="fm-reset" id="fleet-reset" hidden>Back to the starting values</button>
+          </form>
+          <div class="save-result" id="saving-result" aria-live="polite"></div>
+        </div>
+        <p class="note"><span id="saving-foot"></span> <a href="https://github.com/RCaleiras/fuel-price-monitor-pt/blob/main/docs/savings.md" rel="noopener">Method and sources</a></p>
+      </section>
+
       <div class="grid">
         <section class="panel trend" aria-labelledby="h-trend">
           <div class="panel-head">
@@ -84,7 +109,7 @@
           </div>
           <div class="legend-row" id="legend" aria-label="Series shown"></div>
           <div class="chart" id="trend" data-skel><span class="fm-skel tall"></span></div>
-          <div class="panel-foot"><dl class="stats" id="stats"></dl><span class="note">Hover or use ← → on the chart to read a day · click or Enter to inspect it</span></div>
+          <div class="panel-foot"><dl class="stats" id="stats"></dl><span class="note"><span class="for-mouse">Hover or use ← → on the chart to read a day · click or Enter to inspect it</span><span class="for-touch">Tap a day to read it · tap it again to inspect it</span></span></div>
           <details class="data-table"><summary>View chart data as a table</summary><div id="trend-table"></div></details>
         </section>
 
@@ -107,7 +132,7 @@
           <div class="panel-head"><div><h2 id="h-map">Station map</h2><p class="note" id="map-note"></p></div></div>
           <div class="map" id="map" data-skel><span class="fm-skel tall"></span></div>
           <div id="map-legend"></div>
-          <p class="note">Hover a table row to locate it here. On the map, ← → step from the cheapest to the dearest station; Enter opens it.</p>
+          <p class="note"><span class="for-mouse">Hover a table row to locate it here. On the map, ← → step from the cheapest to the dearest station; Enter opens it.</span><span class="for-touch">Tap a station to open it.</span></p>
         </section>
 
         <section class="panel table-panel" aria-labelledby="h-stations">
@@ -131,6 +156,8 @@
             <dd>The middle value when the stations' prices are sorted: half are cheaper, half dearer. It is the headline figure because a few unusual prices distort the mean.</dd>
             <dt>Change</dt>
             <dd>The median on the day shown minus the median 7 days earlier, with the same filters. It is hidden when either day has no prices, or when the number of stations differs by more than 20% between the two days (the change would reflect which stations published, not prices). Colours never mean “good” or “bad”.</dd>
+            <dt>Fleet saving</dt>
+            <dd>Without choosing, a driver pays the average price of the municipality. Choosing, the driver goes to the station that was the cheapest there the day before and pays that day's price. The difference per litre, averaged over the days collected, is multiplied by the fleet you enter. Plain diesel only; if you filter by municipality, brand or type, the figure is still the one of the district.</dd>
             <dt>P10–P90</dt>
             <dd>The range holding 80% of prices: 10% of stations are below P10 and 10% above P90.</dd>
             <dt>Dates</dt>

@@ -4,6 +4,7 @@
 import {
   compareDays, dayValues, filterPairs, formatCount, formatDay, groupSummary, movers, referenceFor, seriesByDay, summarize,
 } from "./lib.js";
+import { fleetFromParams, fleetParams } from "./saving.js";
 
 export const COMPARE_DAYS = 7;
 // The 7-day change compares two medians; if the number of stations differs a lot between the two days, the change
@@ -49,6 +50,7 @@ export function areaLabel(state) {
 export const DEFAULT_STATE = Object.freeze({
   fuel: null, compare: [], hidden: [], district: "", municipality: "", brand: "", type: "",
   range: "all", day: null, groupBy: "region", station: null, search: "", sort: { key: "price", dir: 1 }, page: 0,
+  fleet: null, // the reader's fleet in the calculator; null = the starting assumptions of the data
 });
 const RESETS_PAGE = ["fuel", "district", "municipality", "brand", "type", "range", "day", "search"];
 export const RESET_PATCH = Object.freeze({ district: "", municipality: "", brand: "", type: "", range: "all", day: null, search: "", station: null });
@@ -96,6 +98,10 @@ export function createData(model) {
   const types = [...countBy("type").entries()].sort((a, b) => b[1] - a[1]).map(([value, n]) => ({ value, label: typeLabel(value), n }));
   const districts = [...new Set(model.stations.map((s) => s.district))].sort(collator.compare);
   const municipalityCache = new Map();
+
+  const collectedDays = new Set((model.activity ?? []).filter((a) => a.published > 0).map((a) => a.date));
+  /** False only for a day inside the data on which the collector did not run (no fuel has a published price). */
+  const wasCollected = (iso) => collectedDays.size === 0 || collectedDays.has(iso);
 
   const dayIndex = (state) => (state.day === null ? latest : state.day);
   const isLatest = (state) => state.day === null || state.day === latest;
@@ -146,7 +152,7 @@ export function createData(model) {
     let reason = "";
     let comparable = cmp.delta !== null;
     if (ref.index === null) reason = `No comparison: no data for ${formatDay(ref.iso)}`;
-    else if (cmp.delta === null) reason = `No prices on ${formatDay(ref.iso)}`;
+    else if (cmp.delta === null) reason = `${wasCollected(ref.iso) ? "No prices" : "Nothing was collected"} on ${formatDay(ref.iso)}`;
     else {
       const ratio = cmp.current.n / cmp.reference.n;
       if (ratio < MIN_COVERAGE_RATIO || ratio > 1 / MIN_COVERAGE_RATIO) {
@@ -248,11 +254,14 @@ export function createData(model) {
     return { station: list[0].station, rows, history: current ? current.prices : null, districtMedian: district?.median ?? null };
   }
 
-  /** Stations whose price changed in the 7 days to the inspected day, with the reference date (null when outside the data). */
+  /** Stations whose price changed in the 7 days to the inspected day, with the reference date.
+   * Not available when that day has no prices for these filters: "nothing changed" and "no data" are different answers. */
   function weekMovers(state) {
     const idx = dayIndex(state);
     const ref = referenceFor(dates, idx, COMPARE_DAYS);
-    return { refIso: ref.iso, available: ref.index !== null, list: movers(pairs(state), model.stations, idx, ref.index) };
+    const scope = pairs(state);
+    const available = ref.index !== null && scope.some((p) => (p.prices[ref.index] ?? null) !== null);
+    return { refIso: ref.iso, available, list: available ? movers(scope, model.stations, idx, ref.index) : [] };
   }
 
   function activity(state) {
@@ -261,8 +270,8 @@ export function createData(model) {
 
   return {
     model, fuels, fleet, fuelById, defaultFuel, brands, types, districts, latest, dates,
-    coverage: model.coverage, generatedAt: model.generated_at,
-    dayIndex, isLatest, pairs, kpi, trend, rangeOptions, windowStart, fitDay, groups, groupKey, groupContext, scopeSummary,
+    saving: model.saving ?? null, coverage: model.coverage, generatedAt: model.generated_at,
+    dayIndex, isLatest, wasCollected, pairs, kpi, trend, rangeOptions, windowStart, fitDay, groups, groupKey, groupContext, scopeSummary,
     stationRows, mapPoints, stationDetail, weekMovers, activity, municipalities,
   };
 }
@@ -293,7 +302,7 @@ export function stateFromParams(params, data) {
   const stationCode = Number(params.get("station"));
   const station = params.has("station") && data.model.pairs.some((p) => p.station.code === stationCode) ? stationCode : null;
   return { ...DEFAULT_STATE, fuel, district, municipality, brand, type, range, day, groupBy, sort, station,
-    search: (params.get("q") ?? "").slice(0, MAX_SEARCH_CHARS) };
+    fleet: fleetFromParams(data.saving, params), search: (params.get("q") ?? "").slice(0, MAX_SEARCH_CHARS) };
 }
 
 /** state -> URL parameters; defaults are left out so links stay short. */
@@ -310,5 +319,6 @@ export function paramsFromState(state, data) {
   if (state.sort.key !== "price" || state.sort.dir !== 1) { q.set("sort", state.sort.key); q.set("dir", state.sort.dir === 1 ? "asc" : "desc"); }
   if (state.station !== null) q.set("station", String(state.station));
   if (state.search.trim()) q.set("q", state.search.trim());
+  for (const [k, v] of Object.entries(fleetParams(data.saving, state.fleet))) q.set(k, v);
   return q;
 }

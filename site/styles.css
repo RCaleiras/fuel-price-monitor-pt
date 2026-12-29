@@ -113,6 +113,7 @@ svg text { font-family: var(--font); font-variant-numeric: tabular-nums; }
 .fm-trend .end-label.premium .key { stroke-dasharray: 4 3; stroke-width: 2.5; }
 .fm-trend .end-text { fill: var(--ink-2); font-size: 11.5px; font-weight: 600; }
 .fm-trend .cross { stroke: var(--axis); stroke-width: 1; }
+.fm-trend .gap { fill: var(--surface-2); stroke: var(--grid); stroke-width: 1; stroke-dasharray: 3 3; }
 .fm-trend .overlay { fill: transparent; cursor: crosshair; }
 .fm-trend .sel-day { fill: var(--hist-bg); stroke: var(--hist); stroke-width: 1; }
 .fm-trend .sel-label { fill: var(--hist-ink); font-size: 11px; font-weight: 700; }
@@ -389,6 +390,22 @@ a { color: var(--link); }
 .map-panel { grid-column: span 5; }
 .table-panel { grid-column: span 7; }
 .movers-panel { grid-column: span 12; }
+/* fleet calculator: the question of the project, so it comes before the charts */
+.saving { border-left: 4px solid var(--fuel-diesel); }
+.saving[hidden] { display: none; }
+.save-body { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 10px 28px; align-items: center; margin-bottom: 8px; }
+.save-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 12px; align-items: end; }
+.save-form input { width: 100%; min-height: 40px; padding: 4px 10px; border: 1px solid var(--axis); border-radius: var(--radius-sm); background: var(--surface-2);
+  font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.save-form input[aria-invalid="true"] { border-color: var(--up); }
+.save-form .fm-reset { grid-column: 1 / -1; justify-self: start; }
+.save-result p { margin: 0; }
+.save-total { font-size: 1rem; color: var(--ink-2); }
+.save-total strong { font-family: var(--font-sign); font-size: 2.3rem; line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums; }
+.save-parts { color: var(--ink-2); font-size: 0.84rem; }
+.save-error { color: var(--up); font-weight: 600; }
+.for-touch { display: none; }
+@media (hover: none) { .for-mouse { display: none; } .for-touch { display: inline; } }
 .panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 12px; margin-bottom: 8px; }
 .seg2, .tabs { display: inline-flex; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); }
 .seg2 button, .tabs button { border: 0; background: none; min-height: 30px; padding: 0 10px; border-radius: 6px; font-size: 0.78rem; font-weight: 600; color: var(--ink-2); cursor: pointer; transition: background var(--dur); }
@@ -406,7 +423,7 @@ a { color: var(--link); }
 .data-table summary { cursor: pointer; color: var(--link); min-height: 28px; display: list-item; }
 .sentence { margin: 0 0 6px; font-family: var(--font-serif); font-size: 0.95rem; line-height: 1.45; }
 .sentence:empty { display: none; }
-.dots { flex: 1; max-height: 420px; overflow-y: auto; }
+.dots { flex: 1; max-height: 490px; overflow-y: auto; }
 .map { min-height: 220px; }
 #map-legend { margin: 6px 0 4px; }
 .fm-table { font-size: 0.8rem; }
@@ -415,6 +432,7 @@ a { color: var(--link); }
 .movers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .movers h3 { margin: 0 0 4px; font-size: 0.82rem; }
 .movers .fm-empty { padding: 12px 0; }
+.movers > .fm-empty { grid-column: 1 / -1; }
 
 /* how to read */
 .about details { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; }
@@ -427,7 +445,7 @@ a { color: var(--link); }
 .foot p { margin: 0; }
 
 /* load failure: keep only the message */
-.load-failed .board, .load-failed .grid, .load-failed .summary, .load-failed .about, .load-failed .rail, .load-failed .gsearch, .load-failed .filters-btn, .load-failed .selbar { display: none; }
+.load-failed .board, .load-failed .saving, .load-failed .grid, .load-failed .summary, .load-failed .about, .load-failed .rail, .load-failed .gsearch, .load-failed .filters-btn, .load-failed .selbar { display: none; }
 .load-failed .shell { grid-template-columns: minmax(0, 1fr); }
 
 /* ---------- station drawer ---------- */
@@ -462,6 +480,8 @@ a { color: var(--link); }
   .kpi { scroll-snap-align: start; }
   .main { padding: 12px 12px 48px; }
   .movers { grid-template-columns: minmax(0, 1fr); }
+  .save-body { grid-template-columns: minmax(0, 1fr); }
+  .save-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .drawer { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 78vh; border-radius: 16px 16px 0 0; }
 }
 @media (max-width: 640px) { .about dl { grid-template-columns: 1fr; } .about dd { margin-bottom: 6px; } }

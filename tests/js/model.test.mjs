@@ -123,6 +123,35 @@ test("week movers need the day 7 days earlier", () => {
   assert.equal(data.weekMovers({ ...base, day: 3 }).available, false);
 });
 
+// a day with no collection: day 0 has no published price for any fuel, and the activity says so
+const gapData = createData(loadModel({ ...payload,
+  prices: { ...payload.prices, rows: payload.prices.rows.map(([s, f, p, u]) => [s, f, [null, ...p.slice(1)], u]) },
+  activity: payload.dates.map((date, i) => ({ fuel: 5, date, published: i === 0 ? 0 : 4, carried: 0, changes: 0, suspect: 0 })) }));
+
+test("a day that was not collected is told apart from a week in which nothing changed", () => {
+  assert.equal(gapData.weekMovers(base).available, false);
+  assert.equal(gapData.wasCollected("2026-10-04"), false);
+  assert.equal(gapData.wasCollected("2026-10-05"), true);
+  assert.equal(gapData.kpi(base, 5).reason, "Nothing was collected on 4 Oct");
+  assert.match(join(summarySegments(gapData, base)), /the latest day collected\. No weekly comparison: nothing was collected on 4 Oct\. Based on 4 stations\.$/);
+});
+
+test("the comparison sentence adds the saving inside a municipality when it beats the gap between districts", () => {
+  const withSaving = createData(loadModel({ ...payload, saving: { country: 0.1232, districts: {}, defaults: {} } }));
+  assert.match(compareSentence(withSaving, base), /€0\.025 a litre\. Inside a municipality the choice matters more: €0\.123 a litre on average\.$/);
+  assert.doesNotMatch(compareSentence(withSaving, { ...base, groupBy: "brand" }), /Inside a municipality/);
+  assert.doesNotMatch(compareSentence(withSaving, { ...base, fuel: 1 }), /Inside a municipality/);
+});
+
+test("the reader's fleet travels in the link", () => {
+  const saving = { country: 0.1, districts: {}, defaults: { vehicles: 20, km: 25000, consumption: 8, share: 75 } };
+  const d = createData(loadModel({ ...payload, saving }));
+  const state = { ...base, fleet: { ...saving.defaults, km: 40000 } };
+  assert.equal(paramsFromState(state, d).toString(), "fuel=5&km=40000");
+  assert.deepEqual(stateFromParams(paramsFromState(state, d), d).fleet, state.fleet);
+  assert.equal(stateFromParams(new URLSearchParams("km=40000"), data).fleet, null); // no saving in the data
+});
+
 test("store: changing district clears the municipality and resets the page", () => {
   const store = createStore({ ...base, district: "Faro", municipality: "Loulé", page: 3 });
   store.set({ district: "Lisboa" });
@@ -155,7 +184,7 @@ test("summary sentence states the median, the weekly change and the station coun
   assert.equal(join(summarySegments(data, base)), "Diesel cost a median €2.125 a litre in mainland Portugal on 11 Oct 2026, "
     + "the latest day collected, €0.025 less than a week earlier (−1.2%). Based on 4 stations.");
   assert.equal(summarySegments(data, base).filter((s) => s.strong).length, 2);
-  assert.match(join(summarySegments(data, { ...base, day: 3 })), /\(no week-on-week comparison: no data for 30 Sept?\)\. Based on 1 station\.$/);
+  assert.match(join(summarySegments(data, { ...base, day: 3 })), /\. No weekly comparison: no data for 30 Sept?\. Based on 1 station\.$/);
   assert.match(join(summarySegments(data, { ...base, district: "Faro", brand: "REPSOL" })), /^No station published a Diesel price in Faro district at REPSOL/);
 });
 

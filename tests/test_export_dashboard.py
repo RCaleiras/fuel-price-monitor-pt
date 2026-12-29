@@ -50,6 +50,13 @@ def coverage():
     return [{"first_date": date(2026, 10, 1), "latest_date": date(2026, 10, 11), "n_days": 11}]
 
 
+def fleet_saving():
+    central = {"km_per_year": 25000, "litres_per_100km": 8.0, "share_at_cheapest": 0.75, "n_days": 68,
+               "first_date": date(2026, 10, 2), "last_date": date(2026, 12, 12)}
+    return [{"district": "All", "saving_eur_per_litre": Decimal("0.12319876"), **central},
+            {"district": "Porto", "saving_eur_per_litre": Decimal("0.148"), **central}]
+
+
 def query_results(**overrides):
     results = {
         "01_fuels": fuels(),
@@ -57,6 +64,7 @@ def query_results(**overrides):
         "03_station_prices": station_prices(),
         "04_daily_activity": activity(),
         "05_coverage": coverage(),
+        "06_fleet_saving": fleet_saving(),
     }
     results.update(overrides)
     return results
@@ -105,6 +113,21 @@ def test_build_payload_carries_fuels_activity_coverage_and_metadata():
     assert payload["activity"] == [{"fuel": 5, "date": "2026-10-11", "published": 2, "carried": 1, "changes": 1,
                                     "suspect": 0}]
     assert "DGEG" in payload["source"]
+
+
+def test_build_payload_carries_the_saving_per_litre_and_the_central_assumptions():
+    assert build()["saving"] == {
+        "country": 0.1232,
+        "districts": {"Porto": 0.148},
+        "defaults": {"vehicles": 20, "km": 25000, "consumption": 8.0, "share": 75},
+        "n_days": 68, "first_date": "2026-10-02", "last_date": "2026-12-12",
+    }
+
+
+@pytest.mark.parametrize("rows", [[], fleet_saving()[1:], [{**fleet_saving()[0], "saving_eur_per_litre": None}]])
+def test_build_payload_fails_without_the_country_saving(rows):
+    with pytest.raises(ValueError, match="saving"):
+        build(**{"06_fleet_saving": rows})
 
 
 def test_build_payload_fails_without_coverage():
@@ -203,7 +226,7 @@ def test_run_query_propagates_failures(tmp_path):
 def test_query_files_are_the_dashboard_scripts_in_order():
     names = [p.stem for p in ed.query_files()]
 
-    assert names == ["01_fuels", "02_stations", "03_station_prices", "04_daily_activity", "05_coverage"]
+    assert names == ["01_fuels", "02_stations", "03_station_prices", "04_daily_activity", "05_coverage", "06_fleet_saving"]
 
 
 def test_write_payload_writes_compact_utf8_json(tmp_path):
@@ -273,6 +296,7 @@ def long_history_results(first: date, latest: date, n_stations: int = 40, n_fuel
     return {
         "01_fuels": fuel_rows, "02_stations": station_rows, "03_station_prices": pairs,
         "04_daily_activity": [],
+        "06_fleet_saving": fleet_saving(),
         "05_coverage": [{"first_date": first, "latest_date": latest, "n_days": len(days)}],
     }
 

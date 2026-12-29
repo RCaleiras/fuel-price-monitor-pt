@@ -46,6 +46,8 @@ Only prices published that day and not suspect are used. A day counts only if th
 
 To change them, edit the scenarios in `sql/models/rpt_fleet_saving_yearly.sql`.
 
+The [dashboard](https://rcaleiras.github.io/fuel-price-monitor-pt/) has a calculator with these values, which you can change for your own fleet.
+
 ## Limits
 - **Published prices, VAT included.** A fleet with card discounts or that deducts VAT saves less.
 - **The detour is not included.** A 50-litre fill saves about EUR 6, which pays the diesel of about 35 km, but not the

@@ -122,9 +122,9 @@ export function attachTip(node, getContent) {
 // ---------- daily trend: one median line per fuel, P10–P90 band when a single fuel is shown ----------
 /**
  * @param {{ dates: string[], series: Array<{label:string, short:string, family:string, premium:boolean, points:Array<object|null>}>,
- *   unit: string, band: boolean, selected: number|null, onSelectDay: (i:number|null) => void, height?: number }} opts
+ *   unit: string, band: boolean, missing?: boolean[], selected: number|null, onSelectDay: (i:number|null) => void, height?: number }} opts
  */
-export function renderTrend(container, { dates, series, unit, band, selected, onSelectDay, height = 280 }) {
+export function renderTrend(container, { dates, series, unit, band, missing = [], selected, onSelectDay, height = 280 }) {
   const present = series.flatMap((s) => s.points.filter(Boolean));
   if (series.length === 0) {
     container.replaceChildren(emptyNode("All series are hidden. Turn one on in the legend."));
@@ -156,6 +156,16 @@ export function renderTrend(container, { dates, series, unit, band, selected, on
   const every = Math.max(1, Math.ceil(dates.length / Math.max(2, Math.floor((W - L - R) / 64))));
   for (const i of axisLabelIndexes(dates.length, every)) {
     text(svg, x(i), H - B + 18, formatDay(dates[i]), { "text-anchor": "middle", class: "tick" });
+  }
+
+  // days on which nothing was collected: a shaded block, so a hole does not read as a drawing error
+  for (let i = 0; i < dates.length; i += 1) {
+    if (!missing[i] || missing[i - 1]) continue;
+    let end = i;
+    while (missing[end + 1]) end += 1;
+    const x0 = Math.max(L, x(i - 0.5)), x1 = Math.min(W - R, x(end + 0.5));
+    el("rect", { class: "gap", x: x0, y: T, width: x1 - x0, height: H - T - B }, svg);
+    if (x1 - x0 > 84) text(svg, (x0 + x1) / 2, T + 16, "Not collected", { "text-anchor": "middle", class: "tick" });
   }
 
   if (selected !== null && selected >= 0 && selected < dates.length) {
@@ -263,7 +273,8 @@ export function renderDotRange(container, { rows, unit, selectedKey, onSelect, r
     container.replaceChildren(emptyNode("No published prices for these filters on this day."));
     return;
   }
-  const W = widthOf(container, 520), row = 28, T = 26, B = 24;
+  const W = widthOf(container, 520), T = 26, B = 24;
+  const row = rows.length > 14 ? 24 : 28; // the 18 districts fit without scrolling
   const L = Math.min(170, Math.round(W * 0.36)), R = 66;
   const H = T + rows.length * row + B;
   const lo = Math.min(...rows.map((g) => g.min)), hi = Math.max(...rows.map((g) => g.max));

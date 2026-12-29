@@ -1,7 +1,8 @@
 // View logic: what each chart shows and what a click on it does.
 import { hideTip, mapLegend, renderDotRange, renderMap, renderTrend } from "./charts.js";
-import { formatCount, formatDate, formatDelta, formatEuro, formatPrice, unitLabel } from "./lib.js";
+import { formatCount, formatDate, formatDay, formatDelta, formatEuro, formatPrice, unitLabel } from "./lib.js";
 import { MIN_BRAND_STATIONS, areaLabel, brandLabel } from "./model.js";
+import { FLEET_FIELDS, formatMoney, parseFleet, savingFor } from "./saving.js";
 import { h, renderLegend, trendSeries } from "./ui.js";
 
 export function onSelectDayFor(data, store, start) {
@@ -16,6 +17,7 @@ export function renderTrendView({ chart, legend, table, note }, data, state, sto
   const fuel = data.fuelById.get(state.fuel);
   if (legend) renderLegend(legend, data, state, store);
   renderTrend(chart, { dates: t.dates, series: t.series, unit: fuel.unit, band: state.compare.length === 0, selected: t.selected,
+    missing: t.dates.map((d) => !data.wasCollected(d)),
     onSelectDay: onSelectDayFor(data, store, t.start), height });
   if (note) {
     note.textContent = state.compare.length
@@ -93,6 +95,40 @@ export function renderMapView({ map, legend, note }, data, state, store, { maxHe
   if (legend) legend.replaceChildren(api.bins.length ? mapLegend(api.bins, fuel.unit) : "");
   if (note) note.textContent = `${formatCount(points.length)} stations · ${fuel.label} · ${formatDate(data.dates[data.dayIndex(state)])}`;
   return api;
+}
+
+const FIELD_NAMES = Object.keys(FLEET_FIELDS);
+
+/** Fleet calculator. The result follows the typing; the selection (and the link) follow once a field is left. */
+export function bindSaving(form, data, store, draw) {
+  if (!data.saving) return;
+  const read = () => parseFleet(Object.fromEntries(FIELD_NAMES.map((k) => [k, form.elements[k].value])));
+  form.addEventListener("submit", (e) => e.preventDefault());
+  form.addEventListener("input", () => draw(read()));
+  form.addEventListener("change", () => { const { fleet } = read(); if (fleet) store.set({ fleet }); });
+  form.addEventListener("reset", (e) => { e.preventDefault(); store.set({ fleet: null }); });
+}
+
+export function syncSaving(form, data, state) {
+  const fleet = state.fleet ?? data.saving.defaults;
+  for (const k of FIELD_NAMES) form.elements[k].value = String(fleet[k]);
+}
+
+export function renderSaving({ form, note, result, foot }, data, state, { fleet, invalid, error }) {
+  const s = data.saving;
+  for (const k of FIELD_NAMES) form.elements[k].setAttribute("aria-invalid", String(k === invalid));
+  if (!fleet) {
+    result.replaceChildren(h("p", { class: "save-error", text: error }));
+    return;
+  }
+  const r = savingFor(s, state.district, fleet);
+  note.textContent = `Plain diesel · ${r.area ? `${r.area} district` : "mainland Portugal"} · by going to the station that was cheapest in the municipality the day before`;
+  result.replaceChildren(
+    h("p", { class: "save-total" }, [h("strong", { text: formatMoney(r.perFleet) }), " a year"]),
+    h("p", { class: "save-parts", text: `${formatMoney(r.perVehicle)} per vehicle · €${r.perLitre.toFixed(3)} a litre below the municipality's average` }),
+  );
+  foot.textContent = `Estimate from ${s.n_days} days of prices (${formatDay(s.first_date)} – ${formatDate(s.last_date)}), projected to a year. `
+    + "Published prices with VAT; fleet card discounts and the detour to the station are not counted.";
 }
 
 const MOVERS_SHOWN = 8;

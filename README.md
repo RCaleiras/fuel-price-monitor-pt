@@ -8,7 +8,7 @@ can reach that station. **Where matters far more than when.**
 
 [Live dashboard](https://rcaleiras.github.io/fuel-price-monitor-pt/) · [Method, assumptions and limits](docs/savings.md)
 
-[![Dashboard: median price per fuel, daily evolution and comparison by district](docs/images/dashboard.png)](https://rcaleiras.github.io/fuel-price-monitor-pt/)
+[![Dashboard: median price per fuel, fleet savings calculator, daily evolution and comparison by district](docs/images/dashboard.png)](https://rcaleiras.github.io/fuel-price-monitor-pt/)
 
 ## Business question
 How much can a 20-vehicle fleet save by choosing where and when to refuel, by district?
@@ -81,7 +81,7 @@ one simple order, when more people change them, or when each pull request needs 
 ## Dashboard
 Public, interactive and free to run: a static site (`site/`) on GitHub Pages that reads one JSON file exported every
 day from BigQuery by `src/export_dashboard.py`. In English; filters by fuel, district, municipality, brand and station
-type; a price board with the 7-day change; daily evolution with fuel comparison and a click-to-inspect historical day;
+type; a price board with the 7-day change; a savings calculator for your own fleet; daily evolution with fuel comparison and a click-to-inspect historical day;
 comparison by region, brand or station type; linked station map and table with a station detail drawer; biggest price
 changes. The whole selection lives in the URL, so views can be shared. The browser never touches BigQuery. Definitions, data flow, setup and limits: `docs/dashboard.md`.
 
