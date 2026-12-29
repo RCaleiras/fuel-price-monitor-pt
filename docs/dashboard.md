@@ -98,8 +98,9 @@ formatting), `site/model.js` (derived data, state, URL), `site/story.js` (genera
 8. Recommended: a budget alert of €1 on the GCP project (Billing > Budgets & alerts), and check that no IAM binding
    grants `allUsers` / `allAuthenticatedUsers` (the project id is visible in the public SQL; it is not a secret).
 
-Note: GitHub disables scheduled workflows in a public repo after 60 days without commits. Any commit restarts the
-count; if it happens, re-enable the workflows under Actions.
+Note: GitHub disables scheduled workflows in a public repo after 60 days without activity. It happened on 2026-12-12 and
+stopped the collection. `check-freshness` now fails from day 50, so there is time to push a change; if the schedules are
+disabled anyway, re-enable both workflows under Actions.
 
 ## Run locally
 ```

@@ -1,4 +1,6 @@
 import json
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from unittest.mock import MagicMock
 
 import pytest
@@ -73,6 +75,64 @@ def test_get_json_propagates_http_errors():
 
     with pytest.raises(requests.HTTPError):
         collect.get_json(session, "http://x")
+
+
+# --- build_session ------------------------------------------------------------------------
+
+
+@pytest.fixture
+def flaky_server():
+    """A real local server that answers with the queued status codes, then 200; no internet involved."""
+    statuses: list[int] = []
+    hits: list[str] = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            hits.append(self.headers["User-Agent"])
+            body = b'{"status": true, "resultado": [{"Id": 1}]}'
+            self.send_response(statuses.pop(0) if statuses else 200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}", statuses, hits
+    server.shutdown()
+    server.server_close()
+
+
+def test_session_retries_a_temporary_server_error(flaky_server, monkeypatch):
+    # 2026-10-30: one HTTP 500 from DGEG lost the whole day.
+    monkeypatch.setattr(collect, "RETRY_BACKOFF_S", 0)
+    url, statuses, hits = flaky_server
+    statuses.extend([500, 503])
+
+    assert collect.get_json(collect.build_session(), url) == [{"Id": 1}]
+    assert hits == [collect.USER_AGENT] * 3
+
+
+def test_session_gives_up_with_an_http_error_when_the_api_stays_down(flaky_server, monkeypatch):
+    monkeypatch.setattr(collect, "RETRY_BACKOFF_S", 0)
+    url, statuses, hits = flaky_server
+    statuses.extend([500] * 20)
+
+    with pytest.raises(requests.HTTPError):
+        collect.get_json(collect.build_session(), url)
+    assert len(hits) == collect.MAX_RETRIES + 1
+
+
+def test_session_does_not_retry_a_client_error(flaky_server, monkeypatch):
+    monkeypatch.setattr(collect, "RETRY_BACKOFF_S", 0)
+    url, statuses, hits = flaky_server
+    statuses.append(404)
+
+    with pytest.raises(requests.HTTPError):
+        collect.get_json(collect.build_session(), url)
+    assert len(hits) == 1
 
 
 # --- fetch_fuel_types ---------------------------------------------------------------------
