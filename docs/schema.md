@@ -25,7 +25,7 @@ from the first full-day sample; the daily volume since then is ~13.7k to 14k row
    - step "Build models" (`src.build_models`) runs `sql/staging/*.sql` first (rebuilds `stg_station_prices`), then
      `sql/models/*.sql` (dimensions, fact, report view). It is a separate step, so a failure there never blocks the raw load.
 2. `check-freshness` (20:30 UTC) fails, and so triggers GitHub's failed-workflow email, if the last collection is more
-   than 30 hours old, or from day 50 without a commit (GitHub disables the schedules at 60).
+   than 30 hours old, if one of the last two full UTC days has no collection, or from day 50 without a commit (GitHub disables the schedules at 60).
 3. `stg_station_prices` is a table rebuilt in full on every run (atomic `CREATE OR REPLACE TABLE`), so the dimensions
    and the fact read the same snapshot. If a rebuild fails, readers keep yesterday's table; the test
    `stg_station_prices_fresh` catches that. The dashboard never reads it directly (Looker reads the report view).

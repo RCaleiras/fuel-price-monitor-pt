@@ -90,7 +90,10 @@ def flaky_server():
         def do_GET(self):
             hits.append(self.headers["User-Agent"])
             body = b'{"status": true, "resultado": [{"Id": 1}]}'
-            self.send_response(statuses.pop(0) if statuses else 200)
+            status = statuses.pop(0) if statuses else 200
+            self.send_response(status)
+            if status == 429:
+                self.send_header("Retry-After", "3600")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -109,10 +112,22 @@ def test_session_retries_a_temporary_server_error(flaky_server, monkeypatch):
     # 2026-10-30: one HTTP 500 from DGEG lost the whole day.
     monkeypatch.setattr(collect, "RETRY_BACKOFF_S", 0)
     url, statuses, hits = flaky_server
-    statuses.extend([500, 503])
+    statuses.extend([500, 503, 408])
 
     assert collect.get_json(collect.build_session(), url) == [{"Id": 1}]
-    assert hits == [collect.USER_AGENT] * 3
+    assert hits == [collect.USER_AGENT] * 4
+
+
+def test_session_uses_its_own_waits_and_not_a_long_retry_after(flaky_server, monkeypatch):
+    # Waiting an hour because the server asks would only make GitHub kill the job.
+    monkeypatch.setattr(collect, "RETRY_BACKOFF_S", 0)
+    slept = []
+    monkeypatch.setattr("urllib3.util.retry.time.sleep", slept.append)
+    url, statuses, hits = flaky_server
+    statuses.append(429)
+
+    assert collect.get_json(collect.build_session(), url) == [{"Id": 1}]
+    assert 3600 not in slept
 
 
 def test_session_gives_up_with_an_http_error_when_the_api_stays_down(flaky_server, monkeypatch):
