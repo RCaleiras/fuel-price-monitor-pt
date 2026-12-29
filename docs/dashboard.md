@@ -70,8 +70,14 @@ the graphite price board, then linked panels.
 The URL keeps the whole selection (`fuel`, `district`, `municipality`, `brand`, `type`, `days`, `day`, `group`, `sort`,
 `dir`, `station`, `q`, and `vehicles`, `km`, `consumption`, `share` when changed from the starting values), validated against the data on load; the first dashboard's Portuguese parameters
 (`combustivel`, `distrito`, `concelho`, `periodo=7`) still open the same view. Files: `site/lib.js` (calculations and
-formatting), `site/model.js` (derived data, state, URL), `site/saving.js` (fleet calculator), `site/story.js` (generated sentences), `site/charts.js`,
+formatting), `site/model.js` (derived data, state, URL), `site/saving.js` (fleet calculator), `site/borders.js` and
+`site/borders-data.js` (district borders on the map), `site/story.js` (generated sentences), `site/charts.js`,
 `site/ui.js`, `site/views.js`, `site/app.js`, `site/styles.css`. Fonts are the device's own (no downloads).
+
+The map draws the coast, the border with Spain and the 18 districts, and frames the whole country or the chosen district
+whatever the other filters leave. The lines come from the official map (CAOP 2025, DGT, CC BY 4.0), reduced from 400,000
+points to under 5,000 (about 150 m of tolerance, 27 KB compressed) by `python -m src.build_borders`, which is run by hand
+only when a new edition matters. They are a guide for the eye, not a legal boundary.
 
 Days with no collection are shaded on the trend chart. When the day 7 days earlier was not collected, the page says so
 instead of showing "0 changes". `site/share.png` (1200 × 630) is the picture social networks show with the link.
