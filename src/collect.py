@@ -14,12 +14,17 @@ import requests
 from dotenv import load_dotenv
 from google.cloud import bigquery
 from google.oauth2 import service_account
+from requests.adapters import HTTPAdapter
+from urllib3.util import Retry
 
 BASE_URL = "https://precoscombustiveis.dgeg.gov.pt/api/PrecoComb"
 FUEL_TYPES_URL = f"{BASE_URL}/GetTiposCombustiveis"
 API_URL = f"{BASE_URL}/PesquisarPostos"
 USER_AGENT = "fuel-monitor-portfolio"  # no personal data here
 REQUEST_TIMEOUT_S = 60
+MAX_RETRIES = 4  # one HTTP 500 from DGEG lost the whole day of 2026-10-30
+RETRY_BACKOFF_S = 10  # waits of 0, 20, 40 and 80 s, so a request gives up well inside the 15-minute job limit
+RETRY_STATUSES = (429, 500, 502, 503, 504)  # temporary problems only; a 404 is not retried
 PAGE_SIZE = 5000  # larger than any fuel's station count: one request per fuel
 MAX_PAGES = 10  # safety net against a paging loop if the API ignores `pagina`
 
@@ -46,6 +51,21 @@ STATION_SCHEMA = [
 ]
 
 log = logging.getLogger("collect")
+
+
+def build_session() -> requests.Session:
+    """HTTP session that identifies the project and tries again when the API fails for a moment."""
+    retry = Retry(
+        total=MAX_RETRIES,
+        backoff_factor=RETRY_BACKOFF_S,
+        status_forcelist=RETRY_STATUSES,
+        raise_on_status=False,  # after the last try, get_json raises the usual HTTPError
+    )
+    session = requests.Session()
+    session.headers["User-Agent"] = USER_AGENT
+    session.mount("https://", HTTPAdapter(max_retries=retry))
+    session.mount("http://", HTTPAdapter(max_retries=retry))
+    return session
 
 
 def get_json(session: requests.Session, url: str, params: dict[str, Any] | None = None) -> list[dict]:
@@ -132,8 +152,7 @@ def main() -> None:
     load_dotenv()
     collected_at = datetime.now(timezone.utc).isoformat()
 
-    session = requests.Session()
-    session.headers["User-Agent"] = USER_AGENT
+    session = build_session()
 
     fuel_types = fetch_fuel_types(session)
     targets = [f for f in fuel_types if f["fl_ativo"] and f["fl_rodoviario"]]

@@ -45,6 +45,13 @@
 | Timestamp updates are not price changes | About 75% of `DataAtualizacao` changes kept the same price | Use `is_price_change` (compares prices), not `price_updated_at` |
 | Two runs on one day | 2026-10-01 has two runs (a manual one and the scheduled one) | Staging keeps the latest run of each day |
 
+### Days with no snapshot (they cannot be recovered: the API only returns the current price)
+| Days | Cause |
+|---|---|
+| 2026-10-30 | DGEG answered HTTP 500 and the collector did not try again (it now does, up to 4 times) |
+| 2026-12-01 | GitHub started the run after midnight UTC, so it counts as 2026-12-02 |
+| 2026-12-13 to 2026-12-28 | GitHub disabled the schedules after 60 days without activity |
+
 ## Rules for the collector
 1. One request per fuel type per day. Identify the project in the User-Agent (`fuel-monitor-portfolio`). No personal data in it.
 2. Credit DGEG in the README and the dashboard.
