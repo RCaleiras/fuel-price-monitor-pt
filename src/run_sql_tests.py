@@ -5,7 +5,7 @@ export, so a snapshot that breaks a data rule is never published (the site keeps
 Locally: `python -m src.run_sql_tests` (needs GCP_PROJECT and BQ_DATASET, like the other scripts).
 
 Every test is a read-only SELECT, so no new permission is needed. Each query has a bytes cap and a timeout; all tests
-run even if one fails, so a single run shows every problem. Cost today: ~540 MiB billed per full run (30 tests).
+run even if one fails, so a single run shows every problem. Cost today: ~600 MiB billed per full run (31 tests).
 Tests run in parallel and the whole run has a time budget, so a slow BigQuery cannot stack 30 timeouts one after the
 other; a test not finished in time is reported as an error. Tests that mention @window_days get the same window the
 dashboard export uses (DEFAULT_WINDOW_DAYS), so there is one number to change.

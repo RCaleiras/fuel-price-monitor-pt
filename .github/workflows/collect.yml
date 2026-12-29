@@ -13,7 +13,7 @@ permissions:
 jobs:
   collect:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 45  # normal run: ~3 minutes; the rest is room for retries when DGEG is slow
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -34,7 +34,7 @@ jobs:
           GCP_PROJECT: ${{ vars.GCP_PROJECT }}
           BQ_DATASET: ${{ vars.BQ_DATASET }}
         run: python -m src.build_models
-      # Runs every query in sql/tests/ (read-only, ~540 MiB billed, each capped); any row or error fails the job here,
+      # Runs every query in sql/tests/ (read-only, ~600 MiB billed, each capped); any row or error fails the job here,
       # before the export, so a snapshot that breaks a data rule is not published and the site keeps the previous day.
       - name: Run SQL tests
         timeout-minutes: 8  # the runner stops itself at 5 minutes and names the tests it did not finish

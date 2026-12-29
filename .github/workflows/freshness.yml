@@ -1,6 +1,7 @@
 name: check-freshness
 
-# Fails (and so triggers GitHub's failed-workflow email) when the last collection is more than 30 hours old,
+# Fails (and so triggers GitHub's failed-workflow email) when the last collection is more than 30 hours old
+# or one of the last two full days is missing,
 # whether the collector failed or GitHub never started it, and when the repository is close to the 60 days
 # without activity after which GitHub disables the schedules. Same secret and variables as collect.yml.
 on:

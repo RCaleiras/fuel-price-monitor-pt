@@ -25,8 +25,8 @@ GitHub Pages.
 
 - `collect-fuel-prices` (06:01 UTC): collects the day's snapshot, updates the models, exports the dashboard data and
   deploys the site.
-- `check-freshness` (20:30 UTC): fails and sends an email if the last collection is more than 30 hours old, or if the
-  repository is close to 60 days without a commit (GitHub then disables the schedules).
+- `check-freshness` (20:30 UTC): fails and sends an email if the last collection is more than 30 hours old, if one
+  of the last two full days has no collection, or if the repository is close to 60 days without a commit (GitHub then disables the schedules).
 
 ## Data model
 - Raw tables keep the source as it comes; cleaning happens in SQL views (`sql/staging/`).

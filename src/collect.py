@@ -23,8 +23,8 @@ API_URL = f"{BASE_URL}/PesquisarPostos"
 USER_AGENT = "fuel-monitor-portfolio"  # no personal data here
 REQUEST_TIMEOUT_S = 60
 MAX_RETRIES = 4  # one HTTP 500 from DGEG lost the whole day of 2026-10-30
-RETRY_BACKOFF_S = 10  # waits of 0, 20, 40 and 80 s, so a request gives up well inside the 15-minute job limit
-RETRY_STATUSES = (429, 500, 502, 503, 504)  # temporary problems only; a 404 is not retried
+RETRY_BACKOFF_S = 10  # waits of 0, 20, 40 and 80 s, so a request gives up in under 8 minutes (job limit: 45)
+RETRY_STATUSES = (408, 429, 500, 502, 503, 504)  # temporary problems only; a 404 is not retried
 PAGE_SIZE = 5000  # larger than any fuel's station count: one request per fuel
 MAX_PAGES = 10  # safety net against a paging loop if the API ignores `pagina`
 
@@ -59,6 +59,7 @@ def build_session() -> requests.Session:
         total=MAX_RETRIES,
         backoff_factor=RETRY_BACKOFF_S,
         status_forcelist=RETRY_STATUSES,
+        respect_retry_after_header=False,  # an hour-long wait would only make GitHub kill the job
         raise_on_status=False,  # after the last try, get_json raises the usual HTTPError
     )
     session = requests.Session()
