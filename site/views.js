@@ -91,6 +91,7 @@ export function renderMapView({ map, legend, note }, data, state, store, { maxHe
   const fuel = data.fuelById.get(state.fuel);
   const points = data.mapPoints(state);
   const api = renderMap(map, { points, unit: fuel.unit, selectedCode: state.station, maxHeight,
+    district: state.district, fitBorders: !state.municipality,
     onSelect: (code) => { store.set({ station: code }); onSelect?.(code); } });
   if (legend) legend.replaceChildren(api.bins.length ? mapLegend(api.bins, fuel.unit) : "");
   if (note) note.textContent = `${formatCount(points.length)} stations · ${fuel.label} · ${formatDate(data.dates[data.dayIndex(state)])}`;

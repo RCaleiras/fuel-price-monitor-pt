@@ -1,5 +1,6 @@
 // Dashboard charts: plain SVG, no library, no third-party requests. Data text is always set with textContent.
 // Colours come from CSS (series carry a fuel-family class), so the stylesheet owns every colour.
+import { borderBounds, borderPaths } from "./borders.js";
 import { axisLabelIndexes, formatAxis, formatCount, formatDay, formatEuro, formatPrice, formatWeekday, priceBins } from "./lib.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -323,7 +324,7 @@ export function renderDotRange(container, { rows, unit, selectedKey, onSelect, r
 }
 
 // ---------- map: one dot per station, five equal-count price bands, nearest-station hit testing ----------
-export function renderMap(container, { points, unit, selectedCode, onSelect, maxHeight = 560 }) {
+export function renderMap(container, { points, unit, selectedCode, onSelect, district = "", fitBorders = false, maxHeight = 560 }) {
   if (points.length === 0) {
     container.replaceChildren(emptyNode("No stations with a price and location for these filters."));
     return { bins: [], highlight: () => {} };
@@ -332,6 +333,12 @@ export function renderMap(container, { points, unit, selectedCode, onSelect, max
   const band = (price) => bins.findIndex((b) => price <= b.max) + 1 || bins.length;
   let latMin = Math.min(...points.map((p) => p.station.lat)), latMax = Math.max(...points.map((p) => p.station.lat));
   let lonMin = Math.min(...points.map((p) => p.station.lon)), lonMax = Math.max(...points.map((p) => p.station.lon));
+  // the whole country or district stays in view, whatever stations the filters leave
+  const frame = fitBorders ? borderBounds(district) : null;
+  if (frame) {
+    latMin = Math.min(latMin, frame.latMin); latMax = Math.max(latMax, frame.latMax);
+    lonMin = Math.min(lonMin, frame.lonMin); lonMax = Math.max(lonMax, frame.lonMax);
+  }
   const minSpan = 0.05;
   if (latMax - latMin < minSpan) { latMin -= minSpan / 2; latMax += minSpan / 2; }
   if (lonMax - lonMin < minSpan) { lonMin -= minSpan / 2; lonMax += minSpan / 2; }
@@ -348,6 +355,8 @@ export function renderMap(container, { points, unit, selectedCode, onSelect, max
   const ordered = [...points].sort((a, b) => a.price - b.price); // dearest drawn last; also the keyboard order (cheapest first)
   const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, class: "fm-map", role: "application", tabindex: 0, "data-fk": "map",
     "aria-label": `Map of ${points.length} stations coloured by price band. Arrow keys step through stations from cheapest to dearest; Enter opens the station.` });
+  const borders = borderPaths(district, px, py);
+  for (const kind of ["inner", "country", "own"]) if (borders[kind]) el("path", { class: `border ${kind}`, d: borders[kind] }, svg);
   const xy = ordered.map((p) => [px(p.station.lon), py(p.station.lat)]);
   ordered.forEach((p, k) => {
     el("circle", { cx: xy[k][0].toFixed(1), cy: xy[k][1].toFixed(1), r, class: `q${band(p.price)}` }, svg);

@@ -131,7 +131,10 @@ svg text { font-family: var(--font); font-variant-numeric: tabular-nums; }
 .fm-dots .row-hit:hover, .fm-dots .row-hit:focus-visible { fill: var(--hover); outline: none; }
 .fm-dots .row-hit.selected { fill: var(--selected); }
 .fm-dots .row-hit.static { cursor: default; }
-.fm-map { touch-action: manipulation; }
+.fm-map { touch-action: manipulation; overflow: hidden; } /* a filtered map cuts the borders of its neighbours */
+.fm-map .border { fill: none; stroke: var(--axis); stroke-width: 1; stroke-linejoin: round; pointer-events: none; }
+.fm-map .border.country { stroke: var(--muted); stroke-width: 1.1; }
+.fm-map .border.own { stroke: var(--ink-2); stroke-width: 1.6; }
 .fm-map circle { stroke: var(--surface); stroke-width: 0.5; }
 .fm-map .q1 { fill: var(--q1); } .fm-map .q2 { fill: var(--q2); } .fm-map .q3 { fill: var(--q3); } .fm-map .q4 { fill: var(--q4); } .fm-map .q5 { fill: var(--q5); }
 .fm-map .hover-ring, .fm-map .link-ring { fill: none; stroke: var(--ink); stroke-width: 2; pointer-events: none; }

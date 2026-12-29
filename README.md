@@ -28,6 +28,7 @@ station and pays **today's** price, because today's cheapest is only known after
 |---|---|---|
 | DGEG fuel price portal API | Daily price per station and fuel type | Station dataset is CC BY 4.0 on dados.gov.pt; API endpoint has no written terms (see `docs/sources.md`) |
 | DGEG weekly Excel (2004-today) | National weekly average price, split into pre-tax, tax and VAT | No licence stated (see `docs/sources.md`) |
+| DGT, CAOP 2025 | District borders on the dashboard map, simplified by `src/build_borders.py` | CC BY 4.0 on dados.gov.pt |
 
 Data source: Direcao-Geral de Energia e Geologia (DGEG).
 
