@@ -36,12 +36,12 @@ GROUP BY r.day_of_week, r.day_name
 ORDER BY r.day_of_week;
 
 -- 3. National average on Monday and on Thursday of the same week, in EUR per litre: does waiting pay?
-SELECT iso_week,
+SELECT week_start,  -- the Monday, not the week number, which repeats every year
   ROUND(AVG(IF(day_name = 'Monday', price_eur, NULL)), 4) AS monday_eur,
   ROUND(AVG(IF(day_name = 'Thursday', price_eur, NULL)), 4) AS thursday_eur,
   ROUND(AVG(IF(day_name = 'Monday', price_eur, NULL)) - AVG(IF(day_name = 'Thursday', price_eur, NULL)), 4) AS gap_eur
 FROM `fuel-monitor-pt.fuel_monitor.rpt_station_price_daily`
 WHERE fuel_name = 'Gasóleo simples' AND observed_that_day AND NOT is_suspect_price
-GROUP BY iso_week
+GROUP BY week_start
 HAVING monday_eur IS NOT NULL AND thursday_eur IS NOT NULL
-ORDER BY iso_week;
+ORDER BY week_start;

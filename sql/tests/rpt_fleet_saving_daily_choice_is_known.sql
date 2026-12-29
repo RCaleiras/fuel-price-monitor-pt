@@ -50,4 +50,5 @@ FULL OUTER JOIN `fuel-monitor-pt.fuel_monitor.rpt_fleet_saving_daily` AS m
   ON m.price_date = e.price_date AND m.district = e.district AND m.municipality = e.municipality
 WHERE e.station_sk IS DISTINCT FROM m.chosen_station_sk
   OR b.price_eur IS DISTINCT FROM m.chosen_price_eur
+  OR m.saving_eur_per_litre IS NULL
   OR ABS(m.saving_eur_per_litre - (a.avg_price_eur - b.price_eur)) > 0.000001;
