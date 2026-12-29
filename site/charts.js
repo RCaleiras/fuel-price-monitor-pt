@@ -1,6 +1,6 @@
 // Dashboard charts: plain SVG, no library, no third-party requests. Data text is always set with textContent.
 // Colours come from CSS (series carry a fuel-family class), so the stylesheet owns every colour.
-import { formatAxis, formatCount, formatDay, formatEuro, formatPrice, formatWeekday, priceBins } from "./lib.js";
+import { axisLabelIndexes, formatAxis, formatCount, formatDay, formatEuro, formatPrice, formatWeekday, priceBins } from "./lib.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const HIT_RADIUS_PX = 14; // map: the pointer only has to be closest to a station, within this distance
@@ -154,9 +154,9 @@ export function renderTrend(container, { dates, series, unit, band, selected, on
   }
   el("line", { class: "axis", x1: L, x2: W - R, y1: H - B, y2: H - B }, svg);
   const every = Math.max(1, Math.ceil(dates.length / Math.max(2, Math.floor((W - L - R) / 64))));
-  dates.forEach((d, i) => {
-    if (i % every === 0 || i === dates.length - 1) text(svg, x(i), H - B + 18, formatDay(d), { "text-anchor": "middle", class: "tick" });
-  });
+  for (const i of axisLabelIndexes(dates.length, every)) {
+    text(svg, x(i), H - B + 18, formatDay(dates[i]), { "text-anchor": "middle", class: "tick" });
+  }
 
   if (selected !== null && selected >= 0 && selected < dates.length) {
     el("rect", { class: "sel-day", x: x(selected) - 10, y: T - 6, width: 20, height: H - T - B + 6, rx: 4 }, svg);
