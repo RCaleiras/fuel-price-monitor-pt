@@ -8,7 +8,7 @@
   DataAtualizacao (text), Municipio, Distrito, Morada, Localidade, CodPostal, Latitude, Longitude, Quantidade.
 - About 3,200 active stations in mainland Portugal (3,175 with a price in the 2026-10-01 snapshot).
 - Fuel types come from `GetTiposCombustiveis` (fields `Id`, `Descritivo`, `UnidadeMedida`, `fl_ativo`, `fl_rodoviario`, `fl_ViewWebSite`).
-  Collect where `fl_ativo` and `fl_rodoviario` are true: 12 of 14 types, no hard-coded ids.
+  Collect where `fl_ativo` and `fl_rodoviario` are true: 12 of 14 types at the start, 13 since 2026-10-20; no hard-coded ids.
   The list is only used to choose which fuels to collect; it is not stored (no `raw_fuel_types` table).
 - `qtdPorPagina=5000` returns each fuel in one page. `Quantidade` is the total for that fuel and matched the rows collected in every run so far.
 - A full snapshot is about 14,018 rows. In the first sample only 21% of prices had changed in the last 24h (97% in 7 days).
@@ -41,9 +41,22 @@
 | Finding | Detail | Handling |
 |---|---|---|
 | Stations disappear | 21 stations after day 1, 48 after day 2, always whole stations (never a single fuel). None came back. 7 new stations per day | Keep the last known price, flagged (`observed_that_day`, `days_since_last_observed`) |
-| Likely cause: stale prices | All 95 pairs lost after day 1 had a price updated exactly 9 days earlier; 214 of the 227 pairs at that age on day 2 vanished the next day. Each day only 24 to 32 pairs older than 10 days remain (19 of them older than 30 days) | Hypothesis, not confirmed: DGEG seems to hide stations without a price update for ~10 days. Re-check with more days |
+| Likely cause: stale prices | All 95 pairs lost after day 1 had a price updated exactly 9 days earlier; 214 of the 227 pairs at that age on day 2 vanished the next day. Each day only 24 to 32 pairs older than 10 days remain (19 of them older than 30 days) | Re-checked below with 70 days: it holds |
 | Timestamp updates are not price changes | About 75% of `DataAtualizacao` changes kept the same price | Use `is_price_change` (compares prices), not `price_updated_at` |
 | Two runs on one day | 2026-10-01 has two runs (a manual one and the scheduled one) | Staging keeps the latest run of each day |
+
+### Stale prices, re-checked 2026-12-29
+For every published price, was it still published the next collected day? By days since its last update:
+
+| Days since the last update | Prices | Gone the next day |
+|---|---|---|
+| 0 to 8 | 951,162 | 270 (0.03%) |
+| 9 | 6,596 | 4,946 (75%) |
+| 10 or 11 | 1,482 | 713 (48%) |
+| 12 or more | 962 | 168 (17%) |
+
+96% of the prices that disappear had no update for 9 days or more: DGEG hides prices that the station stopped confirming.
+This is what the data shows; DGEG has not confirmed the rule. Decision: use published prices only.
 
 ### Days with no snapshot (they cannot be recovered: the API only returns the current price)
 | Days | Cause |

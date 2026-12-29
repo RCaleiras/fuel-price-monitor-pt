@@ -1,6 +1,6 @@
--- Report view for Looker Studio: the daily fact with the station, fuel and date attributes already joined.
--- No stale-price cutoff here on purpose: filter on observed_that_day or days_since_last_observed in the dashboard
--- (the cutoff is decided after the 2026-10-17 re-check of the "DGEG hides stale prices" hypothesis).
+-- Report view behind the dashboard: the daily fact with the station, fuel and date attributes already joined.
+-- No stale-price cutoff here on purpose: the dashboard shows only prices published that day
+-- (observed_that_day) and counts the carried ones apart. Why: "Station API findings" in docs/sources.md.
 -- Station attributes are the current ones (dim_stations overwrites them, no history).
 -- district, municipality and locality come from dim_location (through the station); the address stays on the station.
 -- Every join is on a key that always exists (the dimensions hold the -1 Unknown row), so no row is lost.

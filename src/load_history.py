@@ -68,7 +68,7 @@ def local_name(element: ET.Element) -> str:
 
 
 def download_excel(url: str) -> bytes:
-    """TODO 1: fetch the workbook; raise if the response is not a zip (e.g. DGEG moved the file)."""
+    """Fetch the workbook; raise if the response is not a zip (e.g. DGEG moved the file)."""
     response = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=REQUEST_TIMEOUT_S)
     response.raise_for_status()
     if not zipfile.is_zipfile(io.BytesIO(response.content)):
@@ -104,7 +104,7 @@ def read_shared_items(definition_xml: bytes) -> dict[str, list[Any]]:
 
 
 def iter_pivot_records(records_xml: bytes, shared: dict[str, list[Any]]) -> Iterator[dict[str, Any]]:
-    """TODO 2: yield one dict per pivot record, with `<x v=idx/>` references resolved to values."""
+    """Yield one dict per pivot record, with `<x v=idx/>` references resolved to values."""
     field_names = list(shared)
     for _, element in ET.iterparse(io.BytesIO(records_xml), events=("end",)):
         if local_name(element) != "r":
@@ -123,7 +123,7 @@ def iter_pivot_records(records_xml: bytes, shared: dict[str, list[Any]]) -> Iter
 
 
 def weekly_national_rows(workbook: zipfile.ZipFile) -> list[dict[str, Any]]:
-    """TODO 3: long table week_start, fuel_type, component, value_eur from the pivot cache."""
+    """Long table week_start, fuel_type, component, value_eur from the pivot cache."""
     definition_xml = workbook.read(CACHE_DEFINITION)
     expected = int(ET.fromstring(definition_xml).attrib["recordCount"])
     shared = read_shared_items(definition_xml)
@@ -155,7 +155,7 @@ def parse_flat_date(cell: Any) -> date | None:
 
 
 def legacy_rows(sheet_rows: Iterable[tuple]) -> list[dict[str, Any]]:
-    """TODO 4: flat sheet -> long table (retail price per fuel); annual-average rows are dropped."""
+    """Flat sheet -> long table (retail price per fuel); annual-average rows are dropped."""
     iterator = iter(sheet_rows)
     header: list[str | None] = []
     for row in iterator:
@@ -194,7 +194,7 @@ def legacy_sheet_rows(excel_bytes: bytes) -> Iterator[tuple]:
 
 
 def replace_table(client: bigquery.Client, table: str, schema: list[bigquery.SchemaField], rows: list[dict]) -> None:
-    """TODO 5: load job that replaces the table content; waits and raises on failure."""
+    """Load job that replaces the table content; waits and raises on failure."""
     table_id = f"{client.project}.{os.environ['BQ_DATASET']}.{table}"
     job_config = bigquery.LoadJobConfig(
         schema=schema,
