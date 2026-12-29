@@ -100,9 +100,9 @@ const savingNodes = () => ({ form: $("fleet"), note: $("saving-note"), result: $
 function renderSavingPanel(state) {
   $("saving").hidden = !data.saving;
   if (!data.saving) return;
-  syncSaving($("fleet"), data, state);
-  $("fleet-reset").hidden = state.fleet === null;
-  renderSaving(savingNodes(), data, state, { fleet: state.fleet ?? data.saving.defaults });
+  const parsed = syncSaving($("fleet"), data, state);
+  $("fleet-reset").hidden = state.fleet === null && parsed.fleet !== null; // an invalid draft can be undone too
+  renderSaving(savingNodes(), data, state, parsed);
 }
 
 // ---------- station drawer ----------
@@ -204,7 +204,7 @@ async function start() {
     bindFilters(document, data, store);
     bindSearch($("search"), store);
     bindTabs([...document.querySelectorAll("[data-group]")], store);
-    bindSaving($("fleet"), data, store, (parsed) => renderSaving(savingNodes(), data, store.get(), parsed));
+    bindSaving($("fleet"), data, store, () => renderSavingPanel(store.get()));
     bindShell();
     store.subscribe(() => keepFocus(render));
     render();

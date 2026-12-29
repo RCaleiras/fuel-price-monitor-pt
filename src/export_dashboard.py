@@ -92,13 +92,15 @@ def build_saving(rows: list[dict]) -> dict[str, Any]:
     if any(per_litre.get(d) is None for d in ["All", *per_litre]):
         raise ValueError("no fleet saving for the country or for a district")
     country = next(r for r in rows if r["district"] == "All")
+    # each area carries its own days: a district can have fewer usable days than the country
+    areas = {r["district"]: {"per_litre": round(float(r["saving_eur_per_litre"]), 4), "n_days": r["n_days"],
+                             "first_date": r["first_date"].isoformat(), "last_date": r["last_date"].isoformat()}
+             for r in rows}
     return {
-        "country": round(float(per_litre["All"]), 4),
-        "districts": {d: round(float(v), 4) for d, v in per_litre.items() if d != "All"},
+        "country": areas["All"],
+        "districts": {d: area for d, area in areas.items() if d != "All"},
         "defaults": {"vehicles": FLEET_VEHICLES, "km": country["km_per_year"], "consumption": float(country["litres_per_100km"]),
                      "share": round(country["share_at_cheapest"] * 100)},
-        "n_days": country["n_days"], "first_date": country["first_date"].isoformat(),
-        "last_date": country["last_date"].isoformat(),
     }
 
 

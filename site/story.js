@@ -31,7 +31,7 @@ export function summarySegments(data, state) {
 
 /** Where to look first: the station inside the municipality matters more than the district (diesel, whole history). */
 function insideMunicipality(data, state, key, gapMilli) {
-  const saving = (data.saving?.country ?? 0) * 1000; // EUR -> milli-euro, like every price here
+  const saving = (data.saving?.country.per_litre ?? 0) * 1000; // EUR -> milli-euro, like every price here
   if (key !== "district" || state.fuel !== data.defaultFuel.id || saving <= gapMilli) return "";
   return ` Inside a municipality the choice matters more: ${formatEuro(saving)} a litre on average.`;
 }

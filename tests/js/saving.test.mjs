@@ -5,9 +5,9 @@ import { test } from "node:test";
 import { fleetFromParams, fleetParams, formatMoney, parseFleet, savingFor } from "../../site/saving.js";
 
 const saving = {
-  country: 0.1232, districts: { Porto: 0.1477 },
+  country: { per_litre: 0.1232, n_days: 68, first_date: "2026-10-02", last_date: "2026-12-12" },
+  districts: { Porto: { per_litre: 0.1477, n_days: 60, first_date: "2026-10-05", last_date: "2026-12-12" } },
   defaults: { vehicles: 20, km: 25000, consumption: 8, share: 75 },
-  n_days: 68, first_date: "2026-10-02", last_date: "2026-12-12",
 };
 
 test("the starting figures are the central scenario of docs/savings.md", () => {
@@ -17,12 +17,14 @@ test("the starting figures are the central scenario of docs/savings.md", () => {
   assert.equal(r.area, "");
 });
 
-test("a district uses its own saving; one without data falls back to the country and says so", () => {
+test("a district uses its own saving and its own days; one without data falls back to the country and says so", () => {
   assert.equal(savingFor(saving, "Porto", saving.defaults).perLitre, 0.1477);
   assert.equal(savingFor(saving, "Porto", saving.defaults).area, "Porto");
+  assert.equal(savingFor(saving, "Porto", saving.defaults).source.n_days, 60);
   const other = savingFor(saving, "Faro", saving.defaults);
   assert.equal(other.perLitre, 0.1232);
   assert.equal(other.area, "");
+  assert.equal(other.source.n_days, 68);
 });
 
 test("parseFleet reads the fields and names the first invalid one", () => {

@@ -99,35 +99,40 @@ export function renderMapView({ map, legend, note }, data, state, store, { maxHe
 
 const FIELD_NAMES = Object.keys(FLEET_FIELDS);
 
-/** Fleet calculator. The result follows the typing; the selection (and the link) follow once a field is left. */
+/* Fleet calculator. The result follows the typing; the selection (and the link) follow once a field is left. */
+const readFleet = (form) => parseFleet(Object.fromEntries(FIELD_NAMES.map((k) => [k, form.elements[k].value])));
+
 export function bindSaving(form, data, store, draw) {
   if (!data.saving) return;
-  const read = () => parseFleet(Object.fromEntries(FIELD_NAMES.map((k) => [k, form.elements[k].value])));
+  // a draft (typed, not yet accepted) survives redraws caused by other filters or a resize
+  const commit = (fleet) => { delete form.dataset.draft; store.set({ fleet }); };
   form.addEventListener("submit", (e) => e.preventDefault());
-  form.addEventListener("input", () => draw(read()));
-  form.addEventListener("change", () => { const { fleet } = read(); if (fleet) store.set({ fleet }); });
-  form.addEventListener("reset", (e) => { e.preventDefault(); store.set({ fleet: null }); });
+  form.addEventListener("input", () => { form.dataset.draft = "1"; draw(); });
+  form.addEventListener("change", () => { const { fleet } = readFleet(form); if (fleet) commit(fleet); });
+  form.addEventListener("reset", (e) => { e.preventDefault(); commit(null); });
 }
 
+/** Writes the accepted fleet in the form, unless the reader is in the middle of a change; returns what the form says. */
 export function syncSaving(form, data, state) {
+  if (form.dataset.draft) return readFleet(form);
   const fleet = state.fleet ?? data.saving.defaults;
   for (const k of FIELD_NAMES) form.elements[k].value = String(fleet[k]);
+  return readFleet(form);
 }
 
 export function renderSaving({ form, note, result, foot }, data, state, { fleet, invalid, error }) {
-  const s = data.saving;
   for (const k of FIELD_NAMES) form.elements[k].setAttribute("aria-invalid", String(k === invalid));
   if (!fleet) {
     result.replaceChildren(h("p", { class: "save-error", text: error }));
     return;
   }
-  const r = savingFor(s, state.district, fleet);
+  const r = savingFor(data.saving, state.district, fleet);
   note.textContent = `Plain diesel · ${r.area ? `${r.area} district` : "mainland Portugal"} · by going to the station that was cheapest in the municipality the day before`;
   result.replaceChildren(
     h("p", { class: "save-total" }, [h("strong", { text: formatMoney(r.perFleet) }), " a year"]),
     h("p", { class: "save-parts", text: `${formatMoney(r.perVehicle)} per vehicle · €${r.perLitre.toFixed(3)} a litre below the municipality's average` }),
   );
-  foot.textContent = `Estimate from ${s.n_days} days of prices (${formatDay(s.first_date)} – ${formatDate(s.last_date)}), projected to a year. `
+  foot.textContent = `Estimate from ${r.source.n_days} days of prices (${formatDay(r.source.first_date)} – ${formatDate(r.source.last_date)}), projected to a year. `
     + "Published prices with VAT; fleet card discounts and the detour to the station are not counted.";
 }
 

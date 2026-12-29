@@ -25,7 +25,7 @@ collect-fuel-prices (GitHub Actions, daily 06:01 UTC + manual)
 | `stations` | `fields` + `rows`: DGEG code, name, type, brand, district, municipality, locality, address, lat, lon |
 | `prices` | `rows` of `[station position, fuel id, [price per date], last DGEG update (UTC)]`. Prices are milli-euro integers (2.207 EUR -> 2207); `null` = not published that day |
 | `activity` | per fuel and day: published, carried (excluded), changed and suspect counts |
-| `saving` | fleet calculator: saving per litre for the country and per district, starting assumptions (the central scenario), days used and their period |
+| `saving` | fleet calculator: saving per litre for the country and per district, each with its own days used and period, and the starting assumptions (the central scenario) |
 
 ## KPI definitions
 All prices: published that day (`observed_that_day = TRUE`) and not suspect (`is_suspect_price = FALSE`; for fleet fuels that

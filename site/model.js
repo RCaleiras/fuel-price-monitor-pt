@@ -100,7 +100,8 @@ export function createData(model) {
   const municipalityCache = new Map();
 
   const collectedDays = new Set((model.activity ?? []).filter((a) => a.published > 0).map((a) => a.date));
-  /** False only for a day inside the data on which the collector did not run (no fuel has a published price). */
+  /** False only for a day inside the data on which the collector did not run (no fuel has a published price).
+   * The mere presence of activity rows says nothing: those days have rows too, with the prices carried from the day before. */
   const wasCollected = (iso) => collectedDays.size === 0 || collectedDays.has(iso);
 
   const dayIndex = (state) => (state.day === null ? latest : state.day);
@@ -255,12 +256,12 @@ export function createData(model) {
   }
 
   /** Stations whose price changed in the 7 days to the inspected day, with the reference date.
-   * Not available when that day has no prices for these filters: "nothing changed" and "no data" are different answers. */
+   * Not available when no station has a price on both days for these filters: "nothing changed" and "no data" are different answers. */
   function weekMovers(state) {
     const idx = dayIndex(state);
     const ref = referenceFor(dates, idx, COMPARE_DAYS);
     const scope = pairs(state);
-    const available = ref.index !== null && scope.some((p) => (p.prices[ref.index] ?? null) !== null);
+    const available = ref.index !== null && scope.some((p) => (p.prices[ref.index] ?? null) !== null && (p.prices[idx] ?? null) !== null);
     return { refIso: ref.iso, available, list: available ? movers(scope, model.stations, idx, ref.index) : [] };
   }
 

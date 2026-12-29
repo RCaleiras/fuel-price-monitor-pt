@@ -26,12 +26,13 @@ export function parseFleet(raw) {
   return { fleet: Object.fromEntries(Object.keys(FLEET_FIELDS).map((k) => [k, Number(raw[k])])), invalid: null, error: "" };
 }
 
-/** EUR per litre, vehicle and fleet. `area` is empty when the figure is the country's. */
+/** EUR per litre, vehicle and fleet, and the `source` of the figure (its days and period). `area` is empty when the figure is the country's. */
 export function savingFor(saving, district, fleet) {
   const own = saving.districts[district];
-  const perLitre = own ?? saving.country;
+  const source = own ?? saving.country;
+  const perLitre = source.per_litre;
   const perVehicle = (fleet.km / 100) * fleet.consumption * (fleet.share / 100) * perLitre;
-  return { perLitre, perVehicle, perFleet: perVehicle * fleet.vehicles, area: own === undefined ? "" : district };
+  return { perLitre, perVehicle, perFleet: perVehicle * fleet.vehicles, source, area: own === undefined ? "" : district };
 }
 
 /** Whole euros, and tens of euros from 1,000 up: more digits would promise a precision the estimate does not have. */

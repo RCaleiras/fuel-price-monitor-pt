@@ -54,7 +54,8 @@ def fleet_saving():
     central = {"km_per_year": 25000, "litres_per_100km": 8.0, "share_at_cheapest": 0.75, "n_days": 68,
                "first_date": date(2026, 10, 2), "last_date": date(2026, 12, 12)}
     return [{"district": "All", "saving_eur_per_litre": Decimal("0.12319876"), **central},
-            {"district": "Porto", "saving_eur_per_litre": Decimal("0.148"), **central}]
+            {"district": "Porto", "saving_eur_per_litre": Decimal("0.148"), **central,
+             "n_days": 60, "first_date": date(2026, 10, 5)}]
 
 
 def query_results(**overrides):
@@ -117,10 +118,9 @@ def test_build_payload_carries_fuels_activity_coverage_and_metadata():
 
 def test_build_payload_carries_the_saving_per_litre_and_the_central_assumptions():
     assert build()["saving"] == {
-        "country": 0.1232,
-        "districts": {"Porto": 0.148},
+        "country": {"per_litre": 0.1232, "n_days": 68, "first_date": "2026-10-02", "last_date": "2026-12-12"},
+        "districts": {"Porto": {"per_litre": 0.148, "n_days": 60, "first_date": "2026-10-05", "last_date": "2026-12-12"}},
         "defaults": {"vehicles": 20, "km": 25000, "consumption": 8.0, "share": 75},
-        "n_days": 68, "first_date": "2026-10-02", "last_date": "2026-12-12",
     }
 
 
