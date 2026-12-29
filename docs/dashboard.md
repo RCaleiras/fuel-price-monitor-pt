@@ -27,7 +27,8 @@ collect-fuel-prices (GitHub Actions, daily 06:01 UTC + manual)
 | `activity` | per fuel and day: published, carried (excluded), changed and suspect counts |
 
 ## KPI definitions
-All prices: published that day (`observed_that_day = TRUE`) and not suspect (`is_suspect_price = FALSE`). Carried
+All prices: published that day (`observed_that_day = TRUE`) and not suspect (`is_suspect_price = FALSE`; for fleet fuels that
+also leaves out prices more than 25% away from the national median of the day). Carried
 prices of stations DGEG stopped publishing are excluded and counted separately. Computed per fuel; units never mixed.
 
 | KPI | Formula | Where |

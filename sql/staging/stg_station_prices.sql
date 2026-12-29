@@ -4,6 +4,9 @@
 -- stations DGEG stopped publishing (seen to happen after ~10 days without a price update): we cannot tell
 -- whether they closed, so they are kept and flagged, never dropped. days_since_last_observed tells how stale.
 -- Parsing happens here (raw keeps the text as the API sends it); bad values are flagged, not deleted.
+-- A fleet fuel price more than 25% away from that day's national median is flagged as suspect: DGEG publishes what the
+-- station typed, and typos exist (diesel at 1.116 when the median was 2.114). Real prices stay within about 23%. A
+-- carried price keeps the verdict of the day it was published. Other fuels have too few stations for this rule.
 -- Days are UTC collection days; price_updated_at is only informative (DGEG local time, no zone).
 -- A table rebuilt in full by src/build_models.py before the models, so the dimensions and the fact all read the same
 -- snapshot of the data. CREATE OR REPLACE is atomic: if a rebuild fails, readers keep yesterday's table, and the test
@@ -70,6 +73,20 @@ daily_snapshots AS (
   ) = 1
 ),
 
+-- The market reference is the median of the valid prices of the same fuel on the same day.
+checked AS (
+  SELECT
+    * EXCEPT (market_median_eur),
+    is_fleet_fuel AND COALESCE(ABS(price_eur / market_median_eur - 1) > 0.25, FALSE) AS is_far_from_market
+  FROM (
+    SELECT
+      *,
+      PERCENTILE_CONT(IF(price_eur > 0, price_eur, NULL), 0.5) OVER (PARTITION BY fuel_id, collected_date)
+        AS market_median_eur
+    FROM daily_snapshots
+  )
+),
+
 -- Each snapshot is valid until the day before the next one; the last one until the latest collection day.
 validity AS (
   SELECT
@@ -78,7 +95,7 @@ validity AS (
       DATE_SUB(LEAD(collected_date) OVER (PARTITION BY station_id, fuel_id ORDER BY collected_date), INTERVAL 1 DAY),
       (SELECT MAX(collected_date) FROM daily_snapshots)
     ) AS valid_to
-  FROM daily_snapshots
+  FROM checked
 ),
 
 daily AS (
@@ -102,9 +119,9 @@ with_previous AS (
 )
 
 SELECT
-  p.* EXCEPT (previous_price_eur, previous_price_date),
+  p.* EXCEPT (previous_price_eur, previous_price_date, is_far_from_market),
   p.previous_price_eur,
   -- NULL only on a pair's first day; an unparseable price on either side counts as a change
   IF(p.previous_price_date IS NULL, NULL, p.price_eur IS DISTINCT FROM p.previous_price_eur) AS is_price_change,
-  p.price_eur IS NULL OR p.price_eur <= 0 OR p.price_updated_at IS NULL AS is_suspect_price
+  p.price_eur IS NULL OR p.price_eur <= 0 OR p.price_updated_at IS NULL OR p.is_far_from_market AS is_suspect_price
 FROM with_previous AS p;

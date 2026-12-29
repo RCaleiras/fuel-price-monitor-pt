@@ -41,7 +41,7 @@ jobs:
           GCP_PROJECT: ${{ vars.GCP_PROJECT }}
           BQ_DATASET: ${{ vars.BQ_DATASET }}
         run: python -m src.build_models
-      # Runs every query in sql/tests/ (read-only, ~600 MiB billed, each capped); any row or error fails the job here,
+      # Runs every query in sql/tests/ (read-only, under 1 GiB billed, each capped); any row or error fails the job here,
       # before the export, so a snapshot that breaks a data rule is not published and the site keeps the previous day.
       - name: Run SQL tests
         timeout-minutes: 8  # the runner stops itself at 5 minutes and names the tests it did not finish

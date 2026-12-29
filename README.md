@@ -2,12 +2,24 @@
 
 > Automated price-monitoring pipeline: where and when should a delivery fleet refuel?
 
-_Status: in progress. Station prices have been collected daily since 2026-10-01; the models and a public,
-interactive dashboard (GitHub Pages, refreshed by the daily run) are built. Savings analysis is next._
+**Answer: about €185 per vehicle per year, or €3,700 for a fleet of 20 vans**, by refuelling at the cheapest station of
+the municipality instead of any station. It ranges from €1,480 to €7,880 with how much the vans drive and how often they
+can reach that station. **Where matters far more than when.**
+
+[Live dashboard](https://rcaleiras.github.io/fuel-price-monitor-pt/) · [Method, assumptions and limits](docs/savings.md)
 
 ## Business question
 How much can a 20-vehicle fleet save by choosing where and when to refuel, by district?
-(Quantified in EUR per vehicle per year. To be filled once data accumulates.)
+
+| Scenario | km per van per year | Refuels at the cheapest station | Per van per year | Fleet of 20 |
+|---|---|---|---|---|
+| Prudent | 15,000 | 50% | €74 | €1,480 |
+| **Central** | **25,000** | **75%** | **€185** | **€3,700** |
+| Maximum | 40,000 | 100% | €394 | €7,880 |
+
+An estimate, not a measurement: plain diesel at 8 L/100 km, 68 usable days between 2 October and 12 December 2026 projected
+to a year, published prices with VAT, no fleet card discount and no detour cost. The driver picks **yesterday's** cheapest
+station and pays **today's** price, because today's cheapest is only known afterwards.
 
 ## Sources and licences
 | Source | What | Licence / status |
@@ -21,7 +33,7 @@ Data source: Direcao-Geral de Energia e Geologia (DGEG).
 _Diagram to add._ Daily GitHub Action -> Python collector -> BigQuery `raw_station_prices` (append only) ->
 `stg_station_prices` (daily series table) -> dimensions `dim_date`, `dim_fuel_type`, `dim_location`, `dim_stations` ->
 fact `fct_station_price_daily` -> report view `rpt_station_price_daily` -> daily JSON export -> static dashboard on
-GitHub Pages.
+GitHub Pages. The savings views `rpt_fleet_saving_daily` and `rpt_fleet_saving_yearly` read the same fact.
 
 - `collect-fuel-prices` (06:01 UTC): collects the day's snapshot, updates the models, exports the dashboard data and
   deploys the site.
@@ -33,6 +45,8 @@ GitHub Pages.
 - Dimensions (`sql/models/`) use surrogate keys that never change, plus an "Unknown" row (key -1) so facts hold no NULL.
 - The daily fact keeps every price, including prices carried over for stations DGEG stopped publishing, flagged so the
   dashboard can filter them.
+- Fleet fuel prices more than 25% away from the national median of the day are flagged as suspect (typos at the
+  source) and left out of the dashboard and the savings, never deleted.
 - Known limit: a station's name, brand and address are overwritten when DGEG changes them (no history), so a past
   price shows the station's current attributes.
 - Places (district > municipality > locality) live in `dim_location`, so the dashboard can drill down over the whole
@@ -50,7 +64,15 @@ comparison by region, brand or station type; linked station map and table with a
 changes. The whole selection lives in the URL, so views can be shared. The browser never touches BigQuery. Definitions, data flow, setup and limits: `docs/dashboard.md`.
 
 ## Key insights
-_To fill after the first weeks of data._
+Plain diesel, data up to 2026-12-29 (queries in `sql/analysis/readme_insights.sql`).
+
+1. **Choosing the station saves 12 cents per litre** against the average of the same municipality.
+2. **The district changes the prize, not the rule.** The gap goes from 15 cents in Porto to 7 in Portalegre: from €222 to
+   €102 per van per year in the central scenario.
+3. **The brand explains much of it.** Intermarché, Pingo Doce and Auchan are about 13 cents below the national median;
+   BP is 4 above. Motorway stations are 5 above.
+4. **The day matters little.** 65% of stations change price on Mondays, but the national average moved at most 2 cents
+   between Monday and Thursday, some weeks up and others down.
 
 ## How to reproduce
 1. Copy `config.example.env` to `.env` and fill in your GCP project.
@@ -67,5 +89,4 @@ _To fill after the first weeks of data._
 _Scope, timeline and deliverables for a fleet or retail price-monitoring engagement. To write at the end._
 
 ## Demo
-_Live link: https://rcaleiras.github.io/fuel-price-monitor-pt/ (once Pages is enabled, see `docs/dashboard.md`).
-60-90 s video to add._
+Live: https://rcaleiras.github.io/fuel-price-monitor-pt/ (refreshed by the daily run). _60-90 s video to add._

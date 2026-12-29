@@ -79,3 +79,10 @@ def test_real_models_run_dimensions_before_facts_and_reports():
     first_dependent = min(i for i, n in enumerate(names) if n.startswith(("fct_", "rpt_")))
 
     assert last_dimension < first_dependent
+
+
+def test_real_reports_run_after_the_fact_and_the_views_they_read():
+    names = [p.name for p in build_models.model_files()]
+
+    assert names.index("fct_station_price_daily.sql") < names.index("rpt_fleet_saving_daily.sql")
+    assert names.index("rpt_fleet_saving_daily.sql") < names.index("rpt_fleet_saving_yearly.sql")
