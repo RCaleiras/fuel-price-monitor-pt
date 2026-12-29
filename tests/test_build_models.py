@@ -43,12 +43,24 @@ def test_main_runs_every_model_in_order(monkeypatch, tmp_path):
     (tmp_path / "b.sql").write_text("SELECT 2")
     (tmp_path / "a.sql").write_text("SELECT 1")
     client = MagicMock()
+    monkeypatch.setattr(build_models, "load_dotenv", lambda: None)
     monkeypatch.setattr(build_models, "build_client", lambda: client)
     monkeypatch.setattr(build_models, "sql_files", lambda: sorted(tmp_path.glob("*.sql")))
 
     build_models.main()
 
     assert [c.args[0] for c in client.query.call_args_list] == ["SELECT 1", "SELECT 2"]
+
+
+def test_main_loads_the_env_file_before_connecting(monkeypatch):
+    calls = []
+    monkeypatch.setattr(build_models, "load_dotenv", lambda: calls.append("env"))
+    monkeypatch.setattr(build_models, "build_client", lambda: calls.append("client"))
+    monkeypatch.setattr(build_models, "sql_files", lambda: [])
+
+    build_models.main()
+
+    assert calls == ["env", "client"]
 
 
 def test_sql_files_run_staging_before_models(monkeypatch, tmp_path):

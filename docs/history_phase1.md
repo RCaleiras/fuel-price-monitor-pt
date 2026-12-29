@@ -88,7 +88,7 @@ billed < 1 GB per query.
 - The 90 days only exist from about 2026-12-29; until then the dashboard shows what exists.
 - Collection gaps cannot be repaired afterwards (the source has no history).
 - Station attributes are the current ones, not historical.
-- The "published that day" rule may change after the 2026-10-17 stale-price re-check.
+- The "published that day" rule was still open then. Settled on 2026-12-29: it stays (see `sources.md`).
 - The SQL tests ran inside GitHub Actions only through the read-only `validate-sql` workflow (30 of 30 passed, see
   "Round 4"). The step inside `collect.yml` itself has not run in a daily run yet; its first real run is the first
   scheduled run after the merge. A false failure would stop the daily publication (the site keeps the previous day).

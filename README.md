@@ -8,6 +8,8 @@ can reach that station. **Where matters far more than when.**
 
 [Live dashboard](https://rcaleiras.github.io/fuel-price-monitor-pt/) · [Method, assumptions and limits](docs/savings.md)
 
+[![Dashboard: median price per fuel, daily evolution and comparison by district](docs/images/dashboard.png)](https://rcaleiras.github.io/fuel-price-monitor-pt/)
+
 ## Business question
 How much can a 20-vehicle fleet save by choosing where and when to refuel, by district?
 
@@ -30,10 +32,24 @@ station and pays **today's** price, because today's cheapest is only known after
 Data source: Direcao-Geral de Energia e Geologia (DGEG).
 
 ## Architecture
-_Diagram to add._ Daily GitHub Action -> Python collector -> BigQuery `raw_station_prices` (append only) ->
-`stg_station_prices` (daily series table) -> dimensions `dim_date`, `dim_fuel_type`, `dim_location`, `dim_stations` ->
-fact `fct_station_price_daily` -> report view `rpt_station_price_daily` -> daily JSON export -> static dashboard on
-GitHub Pages. The savings views `rpt_fleet_saving_daily` and `rpt_fleet_saving_yearly` read the same fact.
+```mermaid
+flowchart TB
+    api["DGEG price API"] -->|"Python, daily"| raw[("raw_station_prices<br/>append only")]
+    subgraph BigQuery
+        raw --> stg["stg_station_prices<br/>daily series, flags"]
+        stg --> dims["4 dimensions<br/>date, fuel, location, station"]
+        stg --> fct["fct_station_price_daily"]
+        dims --> fct
+        fct --> rpt["rpt_station_price_daily"]
+        fct --> sav["rpt_fleet_saving_*"]
+    end
+    rpt --> tests{"SQL tests<br/>pass?"}
+    tests -->|yes| site["JSON export and<br/>GitHub Pages dashboard"]
+    tests -->|no| old["site keeps the previous day,<br/>GitHub sends an email"]
+    sav --> readme["The answer in this README"]
+```
+
+Everything runs in GitHub Actions:
 
 - `collect-fuel-prices` (06:01 UTC): collects the day's snapshot, updates the models, exports the dashboard data and
   deploys the site.
@@ -41,7 +57,7 @@ GitHub Pages. The savings views `rpt_fleet_saving_daily` and `rpt_fleet_saving_y
   of the last two full days has no collection, or if the repository is close to 60 days without a commit (GitHub then disables the schedules).
 
 ## Data model
-- Raw tables keep the source as it comes; cleaning happens in SQL views (`sql/staging/`).
+- Raw tables keep the source as it comes; cleaning happens in SQL (`sql/staging/`).
 - Dimensions (`sql/models/`) use surrogate keys that never change, plus an "Unknown" row (key -1) so facts hold no NULL.
 - The daily fact keeps every price, including prices carried over for stations DGEG stopped publishing, flagged so the
   dashboard can filter them.
@@ -75,7 +91,8 @@ Plain diesel, data up to 2026-12-29 (queries in `sql/analysis/readme_insights.sq
    between Monday and Thursday, some weeks up and others down.
 
 ## How to reproduce
-1. Copy `config.example.env` to `.env` and fill in your GCP project.
+1. Copy `config.example.env` to `.env` and fill in your GCP project. The files in `sql/` name this repo's project and
+   dataset (`fuel-monitor-pt.fuel_monitor`): replace them with yours.
 2. `pip install -r requirements.txt`
 3. `python -m src.load_history` (one-off), then `python -m src.collect` (daily).
 4. `python -m src.build_models` (daily, after the collector) rebuilds the staging table in `sql/staging/`, then creates
@@ -86,7 +103,17 @@ Plain diesel, data up to 2026-12-29 (queries in `sql/analysis/readme_insights.sq
    workflow runs it before the export).
 
 ## How I'd deliver this to a client
-_Scope, timeline and deliverables for a fleet or retail price-monitoring engagement. To write at the end._
+For a fleet that wants to know where to refuel, about four weeks:
 
-## Demo
-Live: https://rcaleiras.github.io/fuel-price-monitor-pt/ (refreshed by the daily run). _60-90 s video to add._
+| Week | Work | The client gets |
+|---|---|---|
+| 1 | Agree the question, the routes and the numbers that matter: litres per vehicle, fuel card discounts, VAT | One page with scope, assumptions and how success is measured |
+| 2 | Connect the fuel card records to the daily prices and check the data | A data quality report: what is missing, what is suspect |
+| 3 | Work out the saving on the real routes, detour included | The saving per vehicle and per route, with its range |
+| 4 | Dashboard, alarms and handover | A daily list of where to refuel, documentation and a training session |
+
+What changes from this public version: the real litres and discounts replace the assumptions, and the comparison is with
+the stations the drivers use today, not with the municipality average. That is the number worth deciding on.
+
+## Licence
+Code: [MIT](LICENSE). The price data belongs to DGEG and keeps its own terms (see "Sources and licences").

@@ -129,7 +129,8 @@ Visitors never reach GCP: they only download static files from GitHub.
 
 ## Limits
 - History is short (since 2026-10-01); the window holds up to 90 days and fills as days are collected (see `docs/history_phase1.md`). Older weekly national data (2010+) is not shown.
-- The "published that day" rule may change after the 2026-10-17 re-check of stale prices.
+- Only prices published that day count. A station that stops confirming its price leaves DGEG, and the dashboard, after
+  about 9 days (see `docs/sources.md`).
 - Station name, brand and address are the current ones (no history). About 8% of stations have the brand "Genérico".
 - Mainland Portugal only. GitHub may start the daily run late or skip it; the page always shows the data date and
   warns when it is more than 2 days old.

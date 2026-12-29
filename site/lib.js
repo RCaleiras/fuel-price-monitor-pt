@@ -162,6 +162,14 @@ export function formatEuro(milli) {
   return missing(milli) ? "–" : `€${NUM3.format(milli / 1000)}`;
 }
 
+/** Which days get a date label: one every `every` days plus the last; a regular label too close to the last is dropped. */
+export function axisLabelIndexes(count, every) {
+  if (count === 0) return [];
+  const last = count - 1;
+  const regular = Array.from({ length: count }, (_, i) => i).filter((i) => i % every === 0 && last - i >= every * 0.75);
+  return [...regular, last];
+}
+
 /** Axis ticks: 2200 -> "€2.20". */
 export function formatAxis(milli) {
   return `€${NUM2.format(milli / 1000)}`;

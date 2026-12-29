@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  axisLabelIndexes,
   compareDays,
   direction,
   filterPairs,
@@ -171,4 +172,14 @@ test("priceBins splits prices into up to five equal-count bands and merges equal
 test("staleDays counts whole days between the data day and today (UTC)", () => {
   assert.equal(staleDays("2026-10-11", new Date("2026-10-11T20:00:00Z")), 0);
   assert.equal(staleDays("2026-10-11", new Date("2026-10-14T01:00:00Z")), 3);
+});
+
+test("axisLabelIndexes keeps the last day and drops a regular label that would touch it", () => {
+  // 90 days, one label every 12: day 84 is only 5 days before the last one (89).
+  assert.deepEqual(axisLabelIndexes(90, 12), [0, 12, 24, 36, 48, 60, 72, 89]);
+  // Day 72 is 11 days before the last one (83): far enough, so it stays.
+  assert.deepEqual(axisLabelIndexes(84, 12), [0, 12, 24, 36, 48, 60, 72, 83]);
+  assert.deepEqual(axisLabelIndexes(7, 1), [0, 1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(axisLabelIndexes(1, 1), [0]);
+  assert.deepEqual(axisLabelIndexes(0, 1), []);
 });
