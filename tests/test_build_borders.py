@@ -35,6 +35,15 @@ def test_points_closer_to_the_line_than_the_tolerance_are_dropped_and_real_corne
     assert {(0, 0), (0, 10000), (20000, 0), (20000, 10000)} <= corners
 
 
+def test_a_line_ends_where_the_districts_beside_it_change_even_with_only_two_segments_there():
+    # West's triangle meets the shared line only at its ends, where one segment has one owner and the next has two
+    a, b, c = (0.0, 0.0), (1.0, 0.0), (0.0, 1.0)
+    owners = {frozenset((a, b)): {0, 1}, frozenset((b, c)): {0}, frozenset((c, a)): {0}}
+    lines = dict(bb.trace_arcs(owners))
+    assert {frozenset(lines[(0, 1)]), frozenset(lines[(0,)])} == {frozenset((a, b)), frozenset((a, b, c))}
+    assert set((lines[(0,)][0], lines[(0,)][-1])) == {a, b}
+
+
 def test_an_island_stays_a_closed_line_and_a_tiny_one_is_left_out():
     islet = [[5, 5], [5.001, 5], [5.001, 5.001], [5, 5.001], [5, 5]]
     _, arcs = borders(district("West", WEST, islet), min_ring_deg2=0.01)

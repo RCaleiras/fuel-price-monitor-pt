@@ -83,14 +83,19 @@ def trace_arcs(owners: dict[frozenset, set[int]]):
         degree[b] += 1
     for key in sorted(neighbours):
         graph, used = neighbours[key], set()
+
+        def passes_through(point: Point, graph=graph) -> bool:
+            """The line goes on: two segments meet here and both have the same districts beside them."""
+            return degree[point] == 2 and len(graph[point]) == 2
+
         # lines with two ends first; what is left are closed rings, which can start anywhere
-        for start in sorted(graph, key=lambda p: (degree[p] == 2, p)):
+        for start in sorted(graph, key=lambda p: (passes_through(p), p)):
             for following in graph[start]:
                 if frozenset((start, following)) in used:
                     continue
                 line, here = [start, following], following
                 used.add(frozenset(line))
-                while degree[here] == 2 and here != start:
+                while passes_through(here) and here != start:
                     here = next(p for p in graph[here] if p != line[-2])
                     used.add(frozenset((line[-1], here)))
                     line.append(here)

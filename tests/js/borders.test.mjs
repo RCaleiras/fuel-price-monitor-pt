@@ -16,7 +16,12 @@ test("the borders cover the 18 districts of mainland Portugal, named as in the D
 });
 
 test("a district has its own bounds, inside the country's; an unknown one has none", () => {
-  for (const name of DISTRICTS) assert.ok(inside(borderBounds(name), borderBounds("")), name);
+  for (const name of DISTRICTS) {
+    assert.ok(inside(borderBounds(name), borderBounds("")), name);
+    assert.ok(!inside(borderBounds(""), borderBounds(name)), `${name} is smaller than the country`);
+  }
+  const faro = borderBounds("Faro"); // the south coast: nothing above 37.6 degrees north
+  assert.ok(faro.latMin < 37 && faro.latMax > 37.4 && faro.latMax < 37.6);
   assert.equal(borderBounds("Atlantis"), null);
 });
 
@@ -27,8 +32,12 @@ test("every border is drawn exactly once: as country outline, inner border or th
   assert.equal(all.own, "");
   assert.equal(count(all.country) + count(all.inner), ARCS.length);
   const faro = borderPaths("Faro", px, py);
-  assert.ok(count(faro.own) > 0);
-  assert.equal(count(faro.country) + count(faro.inner) + count(faro.own), ARCS.length);
+  const position = DISTRICTS.indexOf("Faro");
+  const others = ARCS.filter(([owners]) => !owners.includes(position));
+  assert.equal(count(faro.own), ARCS.length - others.length);
+  assert.equal(count(faro.country), others.filter(([owners]) => owners.length === 1).length);
+  assert.equal(count(faro.inner), others.filter(([owners]) => owners.length === 2).length);
+  assert.ok(count(faro.own) > 0 && count(faro.own) < ARCS.length);
 });
 
 test("points go through the projection of the map", () => {
