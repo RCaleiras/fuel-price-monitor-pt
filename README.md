@@ -23,6 +23,13 @@ An estimate, not a measurement: plain diesel at 8 L/100 km, 68 usable days betwe
 to a year, published prices with VAT, no fleet card discount and no detour cost. The driver picks **yesterday's** cheapest
 station and pays **today's** price, because today's cheapest is only known afterwards.
 
+## Data coverage
+Daily collection started on 2026-10-01. **16 days are missing in a row, from 2026-12-13 to 2026-12-28**: GitHub disables
+the scheduled workflows of a public repository after 60 days without activity, and the alarm was a scheduled workflow too,
+so it stopped with them. `check-freshness` now warns from day 50. The DGEG API only gives current prices, so these days
+cannot be recovered. The dashboard and the savings use published prices only, so nothing is filled in. All missing days are
+listed in `docs/sources.md`.
+
 ## Sources and licences
 | Source | What | Licence / status |
 |---|---|---|
