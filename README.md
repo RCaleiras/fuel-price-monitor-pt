@@ -10,6 +10,11 @@ can reach that station. **Where matters far more than when.**
 
 [![Dashboard: median price per fuel, fleet savings calculator, daily evolution and comparison by district](docs/images/dashboard.png)](https://rcaleiras.github.io/fuel-price-monitor-pt/)
 
+## The project in one minute
+<img src="docs/images/animation.gif" width="480" alt="Animation: a fleet of 20 vans could save about 3,700 euros a year by choosing the station, which matters more than the district or the day of the week. When days are missing from the data, the dashboard shows the gap">
+
+Figures in the animation are fixed at 29 December 2026; the dashboard has the current ones.
+
 ## Business question
 How much can a 20-vehicle fleet save by choosing where and when to refuel, by district?
 
