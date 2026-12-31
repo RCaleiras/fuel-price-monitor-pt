@@ -6,14 +6,14 @@
 the municipality instead of any station. It ranges from €1,480 to €7,880 with how much the vans drive and how often they
 can reach that station. **Where matters far more than when.**
 
-[Live dashboard](https://rcaleiras.github.io/fuel-price-monitor-pt/) · [Method, assumptions and limits](docs/savings.md)
+[Live dashboard](https://rcaleiras.github.io/fuel-price-monitor-pt/) · [83-second video](https://rcaleiras.github.io/fuel-price-monitor-pt/video/) · [Method, assumptions and limits](docs/savings.md)
 
 [![Dashboard: median price per fuel, fleet savings calculator, daily evolution and comparison by district](docs/images/dashboard.png)](https://rcaleiras.github.io/fuel-price-monitor-pt/)
 
 ## The project in one minute
-<img src="docs/images/animation.gif" width="480" alt="Animation: a fleet of 20 vans could save about 3,700 euros a year by choosing the station, which matters more than the district or the day of the week. When days are missing from the data, the dashboard shows the gap">
+[![Projected light on white models: three stacks of coins, 2 cents for the day, 4 for the district and 12 for the station, beside a piggy bank](docs/images/video.jpg)](https://rcaleiras.github.io/fuel-price-monitor-pt/video/)
 
-Figures in the animation are fixed at 29 December 2026; the dashboard has the current ones.
+83 seconds, with music and all the text on screen. Its figures are fixed at 29 December 2026; the dashboard has the current ones. [Credits](docs/video_credits.md)
 
 ## Business question
 How much can a 20-vehicle fleet save by choosing where and when to refuel, by district?
